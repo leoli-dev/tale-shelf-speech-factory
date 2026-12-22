@@ -1,0 +1,73 @@
+{
+  "example_sha256": "18d7b082551761c1915ee5f13b7ae7fb6996f4a2f0b1b29de190c0168cc47bed",
+  "results": [
+    {
+      "model": "qwen3-tts",
+      "elapsed_seconds": 273.142,
+      "status": "failed",
+      "duration_ms": null,
+      "rounds": [
+        {
+          "total": 488,
+          "approved": 467,
+          "reused": 0,
+          "new_takes": 669
+        },
+        {
+          "total": 508,
+          "approved": 492,
+          "reused": 467,
+          "new_takes": 121
+        },
+        {
+          "total": 508,
+          "approved": 493,
+          "reused": 492,
+          "new_takes": 80
+        }
+      ],
+      "total_takes": 870,
+      "blocked": 15,
+      "reasons": {
+        "tone_mismatch": 3,
+        "tone_unaligned": 2,
+        "transcript": 10
+      },
+      "distinct_rejected_phrases": 4
+    },
+    {
+      "model": "cosyvoice3",
+      "elapsed_seconds": 720.5,
+      "status": "failed",
+      "duration_ms": null,
+      "rounds": [
+        {
+          "total": 469,
+          "approved": 452,
+          "reused": 0,
+          "new_takes": 680
+        },
+        {
+          "total": 480,
+          "approved": 467,
+          "reused": 452,
+          "new_takes": 85
+        },
+        {
+          "total": 480,
+          "approved": 469,
+          "reused": 467,
+          "new_takes": 59
+        }
+      ],
+      "total_takes": 824,
+      "blocked": 11,
+      "reasons": {
+        "tone_mismatch": 4,
+        "tone_unaligned": 2,
+        "transcript": 5
+      },
+      "distinct_rejected_phrases": 4
+    }
+  ]
+}

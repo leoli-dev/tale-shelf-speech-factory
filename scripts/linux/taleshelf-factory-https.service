@@ -1,0 +1,20 @@
+[Unit]
+Description=TaleShelf Speech Factory private HTTPS gateway
+Wants=network-online.target taleshelf-factory.service
+After=network-online.target taleshelf-factory.service
+PartOf=taleshelf-factory.service
+
+[Service]
+Type=exec
+User=taleshelf
+Group=taleshelf
+WorkingDirectory=/opt/taleshelf-speech-factory
+ExecStart=/opt/taleshelf-speech-factory/scripts/linux/start-https.sh
+Restart=always
+RestartSec=5s
+UMask=0077
+PrivateTmp=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

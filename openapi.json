@@ -1,0 +1,1630 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "TaleShelfSpeechFactory",
+    "description": "上传一节普通话书稿和已获授权的参考录音。成功后可下载整节 MP3、时间轴和质检报告。未通过片段的字数占比不超过设定上限时，仍可交付带警告的成品。",
+    "license": {
+      "name": "MITNC-1.0",
+      "identifier": "LicenseRef-MITNC-1.0"
+    },
+    "version": "0.6.0"
+  },
+  "paths": {
+    "/v1/tasks": {
+      "post": {
+        "summary": "提交整节合成任务",
+        "operationId": "createTask",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid4",
+              "description": "同一次整节任务始终使用相同的 UUIDv4。",
+              "title": "Idempotency-Key"
+            },
+            "description": "同一次整节任务始终使用相同的 UUIDv4。"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "任务已受理",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "缺少凭据或凭据无效"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "任务或资源不存在"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "任务已撤销"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "请求数据校验失败"
+          },
+          "200": {
+            "description": "任务 ID 和输入均相同，返回已有任务。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "请求格式无效"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "同一任务编号的输入冲突"
+          },
+          "411": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "缺少 Content-Length"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "上传内容超过限制"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "并发请求过多或任务队列已满"
+          },
+          "507": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "存储空间不足"
+          },
+          "503": {
+            "description": "尚未安装选定的模型",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "只能选择一种 multipart 格式。必须提供 Content-Length，请求总大小默认上限为 64 MiB。",
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/SectionFiles"
+                  },
+                  {
+                    "$ref": "#/components/schemas/LegacySectionForm"
+                  }
+                ]
+              },
+              "encoding": {
+                "config": {
+                  "contentType": "application/json"
+                },
+                "text": {
+                  "contentType": "text/plain; charset=utf-8"
+                },
+                "reference": {
+                  "contentType": "audio/wav"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tasks/{task_id}": {
+      "get": {
+        "summary": "查询任务进度与结果",
+        "operationId": "getTask",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid4",
+              "title": "任务编号"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "缺少凭据或凭据无效"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "任务或资源不存在"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "任务已撤销"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "请求数据校验失败"
+          }
+        }
+      },
+      "delete": {
+        "summary": "撤销任务并删除资源",
+        "description": "撤销任务和全部文件。已发出的 GPU 工作可以完成，但不会再发布成品。",
+        "operationId": "deleteTask",
+        "parameters": [
+          {
+            "name": "task_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid4",
+              "title": "任务编号"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "已撤销，响应无正文"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "缺少凭据或凭据无效"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "请求数据校验失败"
+          }
+        }
+      }
+    },
+    "/v1/resources/{resource_id}": {
+      "get": {
+        "summary": "下载整节音频、时间轴或质检报告",
+        "operationId": "getResource",
+        "parameters": [
+          {
+            "name": "resource_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid4",
+              "title": "资源编号"
+            }
+          },
+          {
+            "name": "part",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "audio",
+                "timeline",
+                "quality"
+              ],
+              "type": "string",
+              "default": "audio",
+              "title": "资源类型"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "请求成功",
+            "content": {
+              "audio/mpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/Timeline"
+                    },
+                    {
+                      "$ref": "#/components/schemas/QualityReport"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "缺少凭据或凭据无效"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "任务或资源不存在"
+          },
+          "410": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "任务已撤销"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "请求数据校验失败"
+          },
+          "206": {
+            "content": {
+              "audio/mpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            },
+            "description": "返回指定字节范围"
+          },
+          "416": {
+            "description": "请求的字节范围无效"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "服务暂不可用"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Counts": {
+        "properties": {
+          "percent": {
+            "type": "integer",
+            "title": "进度百分比"
+          },
+          "approved": {
+            "type": "integer",
+            "title": "严格通过段数"
+          },
+          "total": {
+            "type": "integer",
+            "title": "总数"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "候选次数"
+          }
+        },
+        "type": "object",
+        "required": [
+          "percent",
+          "approved",
+          "total",
+          "attempts"
+        ],
+        "title": "进度统计"
+      },
+      "Diagnostic": {
+        "properties": {
+          "cause": {
+            "type": "string",
+            "title": "原因"
+          },
+          "exception": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "异常类型"
+          },
+          "frames": {
+            "items": {
+              "$ref": "#/components/schemas/Frame"
+            },
+            "type": "array",
+            "title": "调用栈"
+          },
+          "exit_code": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "退出码"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cause"
+        ],
+        "title": "诊断信息"
+      },
+      "Error": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "错误码"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "请求错误"
+      },
+      "Failure": {
+        "properties": {
+          "quality": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QualitySummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "code": {
+            "type": "string",
+            "title": "错误码"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            },
+            "type": "array",
+            "title": "问题列表"
+          },
+          "reuse_until_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "可复用截止时间（毫秒）"
+          },
+          "diagnostic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Diagnostic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "issues"
+        ],
+        "title": "任务失败详情"
+      },
+      "FileInfo": {
+        "properties": {
+          "bytes": {
+            "type": "integer",
+            "title": "字节数"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "SHA-256 摘要"
+          }
+        },
+        "type": "object",
+        "required": [
+          "bytes",
+          "sha256"
+        ],
+        "title": "文件信息"
+      },
+      "Files": {
+        "properties": {
+          "audio": {
+            "$ref": "#/components/schemas/FileInfo"
+          },
+          "timeline": {
+            "$ref": "#/components/schemas/FileInfo"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/FileInfo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "audio",
+          "timeline",
+          "quality"
+        ],
+        "title": "交付文件"
+      },
+      "Frame": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "title": "文件名"
+          },
+          "line": {
+            "type": "integer",
+            "title": "行号"
+          },
+          "function": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "函数名"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "line"
+        ],
+        "title": "调用位置"
+      },
+      "Issue": {
+        "properties": {
+          "start_char": {
+            "type": "integer",
+            "title": "原文起点"
+          },
+          "end_char": {
+            "type": "integer",
+            "title": "原文终点（不含）"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "原因列表"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_char",
+          "end_char",
+          "reasons"
+        ],
+        "title": "问题范围"
+      },
+      "QualitySummary": {
+        "additionalProperties": false,
+        "properties": {
+          "total_chars": {
+            "exclusiveMinimum": 0,
+            "title": "有效字数",
+            "type": "integer"
+          },
+          "failed_chars": {
+            "minimum": 0,
+            "title": "未通过字数",
+            "type": "integer"
+          },
+          "failed_segments": {
+            "minimum": 0,
+            "title": "未通过段数",
+            "type": "integer"
+          },
+          "failed_char_percent": {
+            "maximum": 100,
+            "minimum": 0,
+            "title": "未通过字数占比",
+            "type": "number"
+          },
+          "max_failed_char_percent": {
+            "maximum": 100,
+            "minimum": 0,
+            "title": "未通过字数占比上限",
+            "type": "number"
+          }
+        },
+        "required": [
+          "total_chars",
+          "failed_chars",
+          "failed_segments",
+          "failed_char_percent",
+          "max_failed_char_percent"
+        ],
+        "title": "质检摘要",
+        "type": "object"
+      },
+      "Result": {
+        "properties": {
+          "quality": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QualitySummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "时长（毫秒）"
+          },
+          "parts": {
+            "$ref": "#/components/schemas/Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "duration_ms",
+          "parts"
+        ],
+        "title": "交付结果"
+      },
+      "Task": {
+        "properties": {
+          "task_id": {
+            "type": "string",
+            "format": "uuid4",
+            "title": "任务编号"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "title": "状态"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "waiting_gpu",
+              "recovering",
+              "loading",
+              "synthesis_qa",
+              "repairing",
+              "encoding",
+              "ready",
+              "failed"
+            ],
+            "title": "阶段"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Counts"
+          },
+          "request_sha256": {
+            "type": "string",
+            "title": "请求摘要"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Failure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resource_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid4"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "资源编号"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Result"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "task_id",
+          "status",
+          "phase",
+          "progress",
+          "request_sha256",
+          "error",
+          "resource_id",
+          "result"
+        ],
+        "title": "任务"
+      },
+      "Break": {
+        "additionalProperties": false,
+        "properties": {
+          "end_char": {
+            "exclusiveMinimum": 0,
+            "title": "原文终点（不含）",
+            "type": "integer"
+          },
+          "pause_ms": {
+            "maximum": 3000,
+            "minimum": 0,
+            "title": "停顿时长（毫秒）",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "end_char",
+          "pause_ms"
+        ],
+        "title": "停顿点",
+        "type": "object"
+      },
+      "Reading": {
+        "additionalProperties": false,
+        "properties": {
+          "start_char": {
+            "minimum": 0,
+            "title": "原文起点",
+            "type": "integer"
+          },
+          "end_char": {
+            "exclusiveMinimum": 0,
+            "title": "原文终点（不含）",
+            "type": "integer"
+          },
+          "spoken": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "朗读文本",
+            "type": "string"
+          },
+          "phonetic": {
+            "anyOf": [
+              {
+                "maxLength": 256,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "注音"
+          }
+        },
+        "required": [
+          "start_char",
+          "end_char",
+          "spoken"
+        ],
+        "title": "指定读法",
+        "type": "object"
+      },
+      "Configuration": {
+        "additionalProperties": false,
+        "properties": {
+          "max_failed_char_percent": {
+            "default": 10.0,
+            "description": "按整节原文的有效字数计算未通过片段的占比上限。服务默认值为 10%。恰好达到上限可交付，设为 0 要求全部通过。",
+            "maximum": 100,
+            "minimum": 0,
+            "title": "未通过字数占比上限",
+            "type": "number"
+          },
+          "revision_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "title": "正文版本编号",
+            "type": "string"
+          },
+          "model": {
+            "enum": [
+              "cosyvoice3",
+              "qwen3-tts"
+            ],
+            "title": "合成模型",
+            "type": "string"
+          },
+          "speed": {
+            "default": 1.0,
+            "maximum": 1.3,
+            "minimum": 0.8,
+            "title": "语速",
+            "type": "number"
+          },
+          "reference_text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "参考录音逐字稿",
+            "type": "string"
+          },
+          "retry_of": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "重试来源任务"
+          },
+          "readings": {
+            "items": {
+              "$ref": "#/components/schemas/Reading"
+            },
+            "title": "读法列表",
+            "type": "array"
+          },
+          "breaks": {
+            "items": {
+              "$ref": "#/components/schemas/Break"
+            },
+            "title": "停顿列表",
+            "type": "array"
+          }
+        },
+        "required": [
+          "revision_id",
+          "model",
+          "reference_text"
+        ],
+        "title": "合成配置",
+        "type": "object"
+      },
+      "Section": {
+        "additionalProperties": false,
+        "properties": {
+          "max_failed_char_percent": {
+            "default": 10.0,
+            "description": "按整节原文的有效字数计算未通过片段的占比上限。服务默认值为 10%。恰好达到上限可交付，设为 0 要求全部通过。",
+            "maximum": 100,
+            "minimum": 0,
+            "title": "未通过字数占比上限",
+            "type": "number"
+          },
+          "revision_id": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9_.-]+$",
+            "title": "正文版本编号",
+            "type": "string"
+          },
+          "model": {
+            "enum": [
+              "cosyvoice3",
+              "qwen3-tts"
+            ],
+            "title": "合成模型",
+            "type": "string"
+          },
+          "speed": {
+            "default": 1.0,
+            "maximum": 1.3,
+            "minimum": 0.8,
+            "title": "语速",
+            "type": "number"
+          },
+          "reference_text": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "参考录音逐字稿",
+            "type": "string"
+          },
+          "retry_of": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "重试来源任务"
+          },
+          "readings": {
+            "items": {
+              "$ref": "#/components/schemas/Reading"
+            },
+            "title": "读法列表",
+            "type": "array"
+          },
+          "breaks": {
+            "items": {
+              "$ref": "#/components/schemas/Break"
+            },
+            "title": "停顿列表",
+            "type": "array"
+          },
+          "text": {
+            "minLength": 1,
+            "title": "正文",
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision_id",
+          "model",
+          "reference_text",
+          "text"
+        ],
+        "title": "整节输入",
+        "type": "object"
+      },
+      "Chunk": {
+        "additionalProperties": false,
+        "properties": {
+          "start_char": {
+            "minimum": 0,
+            "title": "原文起点",
+            "type": "integer"
+          },
+          "end_char": {
+            "exclusiveMinimum": 0,
+            "title": "原文终点（不含）",
+            "type": "integer"
+          },
+          "start_ms": {
+            "minimum": 0,
+            "title": "开始时间（毫秒）",
+            "type": "integer"
+          },
+          "end_ms": {
+            "minimum": 0,
+            "title": "结束时间（毫秒）",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start_char",
+          "end_char",
+          "start_ms",
+          "end_ms"
+        ],
+        "title": "朗读段",
+        "type": "object"
+      },
+      "Timeline": {
+        "additionalProperties": false,
+        "properties": {
+          "task_id": {
+            "title": "任务编号",
+            "type": "string"
+          },
+          "revision_id": {
+            "title": "正文版本编号",
+            "type": "string"
+          },
+          "request_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "请求摘要",
+            "type": "string"
+          },
+          "audio_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "音频摘要",
+            "type": "string"
+          },
+          "text_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "原文摘要",
+            "type": "string"
+          },
+          "version": {
+            "const": 1,
+            "title": "格式版本",
+            "type": "integer"
+          },
+          "granularity": {
+            "const": "chunk",
+            "title": "粒度",
+            "type": "string"
+          },
+          "offset_unit": {
+            "const": "unicode_codepoint",
+            "title": "原文偏移单位",
+            "type": "string"
+          },
+          "time_unit": {
+            "const": "millisecond",
+            "title": "时间单位",
+            "type": "string"
+          },
+          "sample_rate": {
+            "const": 24000,
+            "title": "采样率",
+            "type": "integer"
+          },
+          "samples": {
+            "exclusiveMinimum": 0,
+            "title": "采样点数",
+            "type": "integer"
+          },
+          "duration_ms": {
+            "exclusiveMinimum": 0,
+            "title": "时长（毫秒）",
+            "type": "integer"
+          },
+          "chunks": {
+            "items": {
+              "$ref": "#/components/schemas/Chunk"
+            },
+            "minItems": 1,
+            "title": "朗读段列表",
+            "type": "array"
+          }
+        },
+        "required": [
+          "task_id",
+          "revision_id",
+          "request_sha256",
+          "audio_sha256",
+          "text_sha256",
+          "version",
+          "granularity",
+          "offset_unit",
+          "time_unit",
+          "sample_rate",
+          "samples",
+          "duration_ms",
+          "chunks"
+        ],
+        "title": "时间轴",
+        "type": "object"
+      },
+      "Detail": {
+        "additionalProperties": false,
+        "properties": {
+          "chunk": {
+            "minimum": 0,
+            "title": "朗读段",
+            "type": "integer"
+          },
+          "attempt": {
+            "maximum": 5,
+            "minimum": 1,
+            "title": "候选序号",
+            "type": "integer"
+          },
+          "aligned": {
+            "title": "是否对齐",
+            "type": "boolean"
+          },
+          "marks": {
+            "minimum": 0,
+            "title": "标注数",
+            "type": "integer"
+          },
+          "alternate": {
+            "default": false,
+            "title": "是否使用备选读音",
+            "type": "boolean"
+          },
+          "from_prior": {
+            "default": false,
+            "title": "是否沿用前一轮",
+            "type": "boolean"
+          },
+          "homophones": {
+            "minimum": 0,
+            "title": "同音字数",
+            "type": "integer"
+          },
+          "particles": {
+            "default": 0,
+            "minimum": 0,
+            "title": "语气词数",
+            "type": "integer"
+          },
+          "pause_ms": {
+            "maximum": 3000,
+            "minimum": 0,
+            "title": "停顿时长（毫秒）",
+            "type": "integer"
+          },
+          "warning": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FallbackWarning"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "chunk",
+          "attempt",
+          "aligned",
+          "marks",
+          "homophones",
+          "pause_ms"
+        ],
+        "title": "逐段明细",
+        "type": "object"
+      },
+      "FallbackWarning": {
+        "additionalProperties": false,
+        "properties": {
+          "start_char": {
+            "minimum": 0,
+            "title": "原文起点",
+            "type": "integer"
+          },
+          "end_char": {
+            "exclusiveMinimum": 0,
+            "title": "原文终点（不含）",
+            "type": "integer"
+          },
+          "start_ms": {
+            "minimum": 0,
+            "title": "开始时间（毫秒）",
+            "type": "integer"
+          },
+          "end_ms": {
+            "minimum": 0,
+            "title": "结束时间（毫秒）",
+            "type": "integer"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "原因列表",
+            "type": "array"
+          },
+          "chars": {
+            "exclusiveMinimum": 0,
+            "title": "有效字数",
+            "type": "integer"
+          },
+          "repair_round": {
+            "maximum": 2,
+            "minimum": 0,
+            "title": "补录轮次",
+            "type": "integer"
+          },
+          "restored": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RestoredRange"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "start_char",
+          "end_char",
+          "start_ms",
+          "end_ms",
+          "reasons",
+          "chars",
+          "repair_round"
+        ],
+        "title": "交付警告",
+        "type": "object"
+      },
+      "PriorRound": {
+        "additionalProperties": false,
+        "properties": {
+          "segments": {
+            "exclusiveMinimum": 0,
+            "title": "段数",
+            "type": "integer"
+          },
+          "approved": {
+            "minimum": 0,
+            "title": "严格通过段数",
+            "type": "integer"
+          },
+          "attempts": {
+            "exclusiveMinimum": 0,
+            "title": "候选次数",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "segments",
+          "approved",
+          "attempts"
+        ],
+        "title": "历史轮次",
+        "type": "object"
+      },
+      "RestoredRange": {
+        "additionalProperties": false,
+        "description": "补录缺少可用音频时，用前一轮完整录音替代的子段统计。",
+        "properties": {
+          "segments": {
+            "minimum": 2,
+            "title": "段数",
+            "type": "integer"
+          },
+          "reused": {
+            "minimum": 0,
+            "title": "复用段数",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "segments",
+          "reused"
+        ],
+        "title": "恢复范围",
+        "type": "object"
+      },
+      "UnitReport": {
+        "additionalProperties": false,
+        "properties": {
+          "segments": {
+            "exclusiveMinimum": 0,
+            "title": "段数",
+            "type": "integer"
+          },
+          "attempts": {
+            "exclusiveMinimum": 0,
+            "title": "候选次数",
+            "type": "integer"
+          },
+          "earlier_rounds": {
+            "items": {
+              "$ref": "#/components/schemas/PriorRound"
+            },
+            "maxItems": 2,
+            "title": "既往轮次",
+            "type": "array"
+          },
+          "reused": {
+            "default": 0,
+            "minimum": 0,
+            "title": "复用段数",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "segments",
+          "attempts"
+        ],
+        "title": "批次报告",
+        "type": "object"
+      },
+      "QualityReport": {
+        "additionalProperties": false,
+        "properties": {
+          "task_id": {
+            "title": "任务编号",
+            "type": "string"
+          },
+          "revision_id": {
+            "title": "正文版本编号",
+            "type": "string"
+          },
+          "request_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "请求摘要",
+            "type": "string"
+          },
+          "audio_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "音频摘要",
+            "type": "string"
+          },
+          "text_sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "原文摘要",
+            "type": "string"
+          },
+          "version": {
+            "const": 1,
+            "title": "格式版本",
+            "type": "integer"
+          },
+          "verdict": {
+            "enum": [
+              "passed",
+              "passed_with_warnings"
+            ],
+            "title": "质检结论",
+            "type": "string"
+          },
+          "policy": {
+            "enum": [
+              "section-zh-v1",
+              "section-zh-v2",
+              "section-zh-v3",
+              "section-zh-v4"
+            ],
+            "title": "质检策略",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QualitySummary"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "model": {
+            "enum": [
+              "cosyvoice3",
+              "qwen3-tts"
+            ],
+            "title": "合成模型",
+            "type": "string"
+          },
+          "speed": {
+            "maximum": 1.3,
+            "minimum": 0.8,
+            "title": "语速",
+            "type": "number"
+          },
+          "asr": {
+            "const": "SenseVoice",
+            "title": "转写检查",
+            "type": "string"
+          },
+          "phones": {
+            "const": "HanziFlow",
+            "title": "音素检查",
+            "type": "string"
+          },
+          "scope": {
+            "const": "post_speed_pcm",
+            "title": "检查范围",
+            "type": "string"
+          },
+          "segments": {
+            "exclusiveMinimum": 0,
+            "title": "段数",
+            "type": "integer"
+          },
+          "attempts": {
+            "exclusiveMinimum": 0,
+            "title": "候选次数",
+            "type": "integer"
+          },
+          "retakes": {
+            "minimum": 0,
+            "title": "补录次数",
+            "type": "integer"
+          },
+          "earlier_rounds": {
+            "items": {
+              "$ref": "#/components/schemas/PriorRound"
+            },
+            "maxItems": 2,
+            "title": "既往轮次",
+            "type": "array"
+          },
+          "reused": {
+            "default": 0,
+            "minimum": 0,
+            "title": "复用段数",
+            "type": "integer"
+          },
+          "explicit_marks": {
+            "minimum": 0,
+            "title": "显式标注数",
+            "type": "integer"
+          },
+          "unaligned_unmarked": {
+            "minimum": 0,
+            "title": "未完全对齐的无标注段数",
+            "type": "integer"
+          },
+          "speech_samples": {
+            "exclusiveMinimum": 0,
+            "title": "语音采样点数",
+            "type": "integer"
+          },
+          "details": {
+            "items": {
+              "$ref": "#/components/schemas/Detail"
+            },
+            "minItems": 1,
+            "title": "质检明细",
+            "type": "array"
+          },
+          "units": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/UnitReport"
+                },
+                "minItems": 2,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "批次列表"
+          }
+        },
+        "required": [
+          "task_id",
+          "revision_id",
+          "request_sha256",
+          "audio_sha256",
+          "text_sha256",
+          "version",
+          "verdict",
+          "policy",
+          "model",
+          "speed",
+          "asr",
+          "phones",
+          "scope",
+          "segments",
+          "attempts",
+          "retakes",
+          "explicit_marks",
+          "unaligned_unmarked",
+          "speech_samples",
+          "details"
+        ],
+        "title": "质检报告",
+        "type": "object"
+      },
+      "SectionFiles": {
+        "type": "object",
+        "required": [
+          "config",
+          "text",
+          "reference"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "config": {
+            "type": "string",
+            "format": "binary",
+            "description": "符合 Configuration 的 UTF-8 JSON 文件，不含 text 字段，默认上限 16 MiB。",
+            "contentMediaType": "application/json",
+            "contentSchema": {
+              "$ref": "#/components/schemas/Configuration"
+            }
+          },
+          "text": {
+            "type": "string",
+            "format": "binary",
+            "description": "UTF-8 TXT 文件，开头可含 BOM。保留原始 CRLF 与字符偏移，默认上限 16 MiB。"
+          },
+          "reference": {
+            "type": "string",
+            "format": "binary",
+            "description": "已获授权的单声道 PCM16 WAV，时长 3–30 秒，默认上限 16 MiB。"
+          }
+        }
+      },
+      "LegacySectionForm": {
+        "type": "object",
+        "required": [
+          "spec",
+          "reference"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "spec": {
+            "type": "string",
+            "description": "旧版含正文的 UTF-8 JSON 字符串，不要指定文件名。",
+            "contentMediaType": "application/json",
+            "contentSchema": {
+              "$ref": "#/components/schemas/Section"
+            }
+          },
+          "reference": {
+            "type": "string",
+            "format": "binary",
+            "description": "已获授权的单声道 PCM16 WAV，时长 3–30 秒，默认上限 16 MiB。"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "factoryKey": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "security": [
+    {
+      "factoryKey": []
+    }
+  ]
+}

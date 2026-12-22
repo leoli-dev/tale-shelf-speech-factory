@@ -1,0 +1,39 @@
+[project]
+name = "taleshelf-speech-factory"
+version = "0.6.0"
+description = "中文有声书的本地整节语音合成与质检服务"
+readme = "README.md"
+license = "LicenseRef-MITNC-1.0"
+license-files = ["LICENSE", "NOTICE", "THIRD_PARTY.md"]
+keywords = ["mandarin", "audiobooks", "speech-synthesis", "cosyvoice", "qwen3-tts"]
+requires-python = ">=3.13, <3.14"
+dependencies = [
+  "fastapi==0.136.3",
+  "starlette==1.10.0",
+  "pydantic==2.11.4",
+  "python-multipart>=0.0.22,<0.1",
+  "uvicorn>=0.34.2,<0.50",
+  "pypinyin==0.55.0",
+  "imageio-ffmpeg==0.6.0",
+  "httpx==0.28.1",
+]
+
+[project.urls]
+Repository = "https://github.com/leoli-dev/tale-shelf-speech-factory"
+Issues = "https://github.com/leoli-dev/tale-shelf-speech-factory/issues"
+
+[dependency-groups]
+dev = ["pytest>=8.4,<10", "openapi-spec-validator>=0.7,<0.10","ruff>=0.11,<1"]
+
+[tool.ruff]
+line-length = 105
+target-version = "py310"
+extend-exclude = [".work","data",".runtime","third_party","models",".venv"]
+
+[tool.ruff.lint]
+select = ["F","E9","B","UP","SIM","RUF"]
+ignore = ["RUF001","RUF002","RUF003"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

@@ -1,0 +1,3 @@
+-r common/qwen.in
+torch @ https://download.pytorch.org/whl/cu128/torch-2.10.0%2Bcu128-cp311-cp311-win_amd64.whl#sha256=3523fda6e2cfab2b04ae09b1424681358e508bb3faa11ceb67004113d5e7acad
+torchaudio @ https://download.pytorch.org/whl/cu128/torchaudio-2.10.0%2Bcu128-cp311-cp311-win_amd64.whl#sha256=680fb8dd4e682ecb67c9465ffb3c08cf87926a08b2431eddfc527cc5facefdab

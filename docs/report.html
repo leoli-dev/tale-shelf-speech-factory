@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>一节书要等多久？ · TaleShelfSpeechFactory 0.6</title>
+<style>
+:root{--ink:#152f29;--faint:#50665e;--paper:#f6f4ed;--sheet:#fffefa;--line:#d4dcd3;--jade:#126d58;--rust:#a64b28;--serif:Georgia,"Songti SC","SimSun",serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.75 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main,header,footer{width:min(1040px,91%);margin:auto}
+header,footer,.line,.row,.switch{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+header{padding:28px 0 20px;border-bottom:1px solid var(--ink);font-size:15px}
+.brand{display:flex;align-items:center;font-weight:700;gap:11px;letter-spacing:-.3px}
+.brand svg{color:var(--jade)}
+a{color:var(--jade);text-decoration-thickness:1px;text-underline-offset:4px}
+a:hover{color:var(--rust)}
+input:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid #c5821c;outline-offset:4px}
+nav{display:flex;gap:22px;flex-wrap:wrap}
+.hero{padding:42px 0 24px}
+.kicker{color:var(--jade);font:700 12px/1.5 ui-monospace,monospace;letter-spacing:1.5px;text-transform:uppercase}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:var(--serif);line-height:1.25}
+h1{font-size:clamp(35px,5.7vw,62px);letter-spacing:-1px;margin:14px 0}
+h2{font-size:clamp(23px,3.4vw,30px);margin:10px 0 16px}
+h3{font-size:18px}
+p{color:var(--faint)}
+.lead{max-width:820px;font-size:17px}
+.chart{border:1px solid var(--line);background:var(--sheet);border-radius:18px;padding:25px 30px 20px}
+.switch{align-items:center;flex-wrap:wrap}
+.switch strong{font-size:18px}
+.choose{display:flex;gap:5px;background:var(--paper);padding:4px;border-radius:10px}
+button{font:inherit;font-weight:600;font-size:14px;cursor:pointer;background:transparent;color:var(--faint);padding:7px 17px;border:0;border-radius:7px}
+button[aria-pressed=true]{background:var(--ink);color:white}
+.metric{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:25px;align-items:center;padding:22px 0;color:var(--jade)}
+.metric+.metric{border-top:1px solid var(--line);color:var(--rust)}
+.row{margin-bottom:10px;align-items:baseline}
+.metric .row b{font-size:17px}
+.wait{font:700 24px/1 var(--serif);white-space:nowrap}
+.track{height:14px;background:#eff0eb;border-radius:5px;overflow:hidden}
+.fill{height:100%;border-radius:5px;background:currentColor}
+.factor{font:600 42px/1 var(--serif);letter-spacing:-1.2px;text-align:right;color:var(--ink)}
+.details,.hint,footer,.micro{font-size:14px;color:var(--faint)}
+.details{margin-top:9px;display:flex;flex-wrap:wrap;gap:0 14px}
+.details span{white-space:nowrap}
+.hint{border-top:1px solid var(--line);padding-top:16px}
+.part{margin:42px 0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.block{border-top:2px solid var(--ink);padding:16px 0}
+.block strong{font-family:var(--serif);font-size:33px;color:var(--rust)}
+.block .line{margin-bottom:10px}
+.gate{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin:20px 0;padding:15px 19px;border:1px solid var(--line);border-radius:12px;background:var(--sheet)}
+.gate label{font-weight:650}
+.gate input{width:5.2em;border:1px solid #92a89d;background:white;color:var(--ink);border-radius:6px;padding:3px 6px;font:inherit;margin:0 .25em}
+.gate button:hover{background:#e4ede6}
+.gate .choose{margin-left:auto}
+#stresslist .line{flex-wrap:wrap;gap:.5rem}
+#stresslist .line strong{font-size:30px;color:var(--ink)}
+.outcome{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:10px}
+.outcome b{font-size:17px;color:var(--jade)}
+.outcome b.blocked{color:var(--rust)}
+.outcome span{font-size:14px;color:var(--faint)}
+#stresslist p{margin:6px 0}
+#limithelp+.micro{margin-top:12px}
+.subtle{padding:16px 20px;background:#e4ede6;color:#254938;border-radius:10px}
+.warn{background:#f5e8dc;color:#743e26}
+.mono,code,pre{font:14px/1.7 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+pre{padding:14px 18px;color:#f9f5e9;background:var(--ink);border-radius:10px;white-space:pre-wrap}
+.steps{list-style:none;padding:0;margin:0;counter-reset:steps}
+.steps li{display:grid;grid-template-columns:34px auto;gap:12px;padding:15px 0;border-top:1px solid var(--line);align-items:start}
+.steps li:before{counter-increment:steps;content:"0" counter(steps);color:var(--jade);font:18px/1.6 var(--serif)}
+.steps b{display:block;margin-bottom:3px}
+footer{border-top:1px solid var(--line);padding:22px 0 38px;flex-wrap:wrap}
+@media(max-width:720px){
+ header{padding:18px 0 14px;font-size:14px;flex-wrap:wrap;gap:8px}
+ nav{gap:16px;font-size:13px}
+ .hero{padding-top:28px}
+ .lead{font-size:16px}
+ .chart{padding:17px}
+ .cols{grid-template-columns:1fr;gap:10px}
+ .metric{display:flex;flex-direction:column;gap:9px;align-items:stretch;padding:18px 0}
+ .row{gap:6px;flex-wrap:wrap}
+ .factor{font-size:24px;text-align:left}
+ .factor:before{content:"生成实时倍数";margin-right:9px;font:14px system-ui;color:var(--faint)}
+ .details{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}
+ .wait{font-size:21px}
+ .metric .row b{font-size:16px}
+ .choose{width:100%;justify-content:space-between}
+ button{padding:7px 8px;flex:auto}
+ .part{margin:32px 0}
+ .line{gap:4px;flex-wrap:wrap}
+}
+@media print{header nav,.choose{display:none}body{background:white;font-size:11pt}.chart,.block,.subtle,li{break-inside:avoid}.part{margin:22px 0}.fill,pre{print-color-adjust:exact}footer{padding-bottom:0}}
+</style>
+</head>
+<body>
+<header>
+<div class="brand">
+<svg width="34" height="34" viewBox="0 0 34 34" fill="none" aria-hidden="true">
+<rect x="1" y="1" width="32" height="32" rx="9" fill="currentColor"/>
+<path d="M7 15v4m5-9v14m5-18v22m5-16v10m5-7v4" stroke="#fffefa" stroke-width="2.4" stroke-linecap="round"/>
+</svg>TaleShelfSpeechFactory</div>
+<nav aria-label="页面导航"><a href="#speed">生成速度</a><a href="#long">整节长文</a><a href="#stress">难句质检</a><a href="#install">独立安装</a></nav>
+</header>
+<main>
+<section class="hero">
+<div class="kicker">语音工厂 · 公开样例实测</div>
+<h1>一节书要等多久？</h1>
+<p class="lead">模型预热后，把《渡口》合成为约 7 分钟的普通话有声书，Qwen3-TTS 用了 43 秒，CosyVoice 3 用了 116 秒。两次计时都包含转写、指定读音检查、补录和完整 MP3 编码。</p>
+</section>
+<section class="chart" id="speed" aria-label="切换三篇试读稿，比较生成时间">
+<div class="switch">
+<strong id="story">渡口 · 1,998 字符</strong>
+<div class="choose" role="group" aria-label="试读稿">
+<button data-case="ferry" aria-pressed="true">渡口</button>
+<button data-case="letter" aria-pressed="false">信箱</button>
+<button data-case="reading" aria-pressed="false">多音字</button>
+</div>
+</div>
+<div id="comparison" aria-live="polite"></div>
+<noscript>启用本地 JavaScript 可切换样例。所有数字也可在同目录 benchmarks.md 查看。</noscript>
+<p class="hint" id="scale"></p>
+</section>
+<section class="part">
+<div class="kicker">01 / 计时口径</div>
+<h2>等待时间算到资源可下载为止</h2>
+<p>每次 HTTP 请求提交一节。计时包含文本规划、语音生成、检查与补录、停顿、合并、编码、完整解码校验和写盘。下载、入库和备份另计。参考音来自上游公开样例，语速 1.0。上图使用 0.4 版模型预热后的单次结果。难句测试比较 0.4 版与 0.6 版的交付结果。换模型或换音色会重新加载。</p>
+<br>
+<div class="cols">
+<div class="block"><h3>首次请求</h3><p>51 字符的启动稿包含模型载入与图构建。Qwen3-TTS 耗时 43.339 秒，CosyVoice 3 耗时 47.136 秒。短句冷启动和长文稳态表现差别很大。</p></div>
+<div class="block"><h3>六份同稿录音对照</h3><p>两套引擎各合成三篇。逐一与迁移前的录音比较，解码后的 24 kHz 单声道 PCM 摘要及每个时间区间均一致。这些结果仅适用于本次测试。硬件和系统负载会影响耗时。</p></div>
+</div>
+<p class="subtle">读图时也请看未完全对齐的段数。这些段落未指定人工读音，自动检查通过后仍值得抽听。时间轴以朗读段为单位。</p>
+</section>
+<section class="part" id="long">
+<div class="kicker">02 / 长文合成 · 0.5</div>
+<h2>一次上传 50,584 个字符，得到一份 3 小时 15 分 45 秒的录音</h2>
+<p>将《信箱》重复 67 遍，每遍保留指定读音。Qwen3-TTS 分 6 批生成 2,973 个候选，2,948 段通过。67 处显式注音均有读音证据，另有 1,052 段未标注文本未完全对齐。此次计时含首次加载。</p>
+<br>
+<div class="cols">
+<div class="block"><h3>真实合成到可下载</h3><strong>13 分 43 秒</strong><p>这篇重复稿达到约 14.26 倍实时。下载后验证整节时间轴和采样数。题材、断句和注音会影响另一篇小说的速度与通过率。</p></div>
+<div class="block"><h3>单独测试 100 万字符上传</h3><strong>4.30 秒受理</strong><p>请求为 5,880,572 字节，规划 84 批、20,000 段。后续用短测试音验证合并、下载和删除。这里的秒数仅指上传与规划。</p></div>
+</div>
+<p>CosyVoice 3 另测《信箱》17 遍，共 12,834 个字符。用时 12 分 30 秒，成品 47 分 29 秒。748 段通过，17 处指定注音均有证据，372 段无标注文本未完全对齐。两次测试篇幅和负载不同。</p>
+<br>
+<p class="subtle">同一节只需一个任务 ID。每批单独保存进度，重启后跳过已完成的批次。音频只在整节通过后发布。查看<a href="https://github.com/leoli-dev/tale-shelf-speech-factory/blob/main/docs/long-text.md">详细记录与复现方法</a>。</p>
+</section>
+<section class="part" id="stress">
+<div class="kicker">03 / 难句质检 · 0.6</div>
+<h2>剩下几段没通过，还能听到整节吗？</h2>
+<p>这份难句稿含 9,927 个汉字和 78 处注音。469 行里有 96 种不同的句子。旧版在两轮补录后仍有未通过片段，两次都没有交付。新版选取每段最好的可用录音，按整节字数判断。下面可以用两次真实合成的数据模拟不同设置。</p>
+<div class="gate">
+<label for="threshold">未通过字数上限 <input id="threshold" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="10" aria-describedby="limithelp">%</label>
+<div class="choose" role="group" aria-label="模拟上限">
+<button type="button" data-limit="0">严格 0%</button>
+<button type="button" data-limit="1">1%</button>
+<button type="button" data-limit="10">默认 10%</button>
+</div>
+</div>
+<div id="stresslist" class="cols" aria-live="polite"></div>
+<p id="limithelp" class="subtle">只有超过上限才因质检失败。恰好等于上限仍交付。比例按原始字数计算，界面保留两位小数。模拟只影响此页，不会修改服务器。实际任务可在配置中设置 <code>max_failed_char_percent</code>。成功后在 <code>quality.json</code> 查看警告的原文和音频范围。</p>
+<p class="micro">实测使用默认 10% 并包含首次加载。重复难句会放大特定错误，警告区间的字数不能用来推断实际读错的字数。此处的模拟假定每个片段都有可用录音。</p>
+</section>
+<section class="part" id="install">
+<div class="kicker">04 / 安装与接入</div>
+<h2>在 Windows 或 Linux 生成整节语音</h2>
+<ol class="steps">
+<li><div><b>选择一套命令安装和启动</b>
+<p>在仓库根目录执行。使用支持 CUDA 12.8 的 NVIDIA 驱动，双模型建议 Windows 预留 50 GB，Linux 预留 60 GB。首次安装需要联网，模型、上游软件和声音各有使用条款。</p>
+<p>Windows x64 · PowerShell 5.1 或 7</p>
+<pre>.\scripts\windows\setup.ps1
+.\scripts\windows\doctor.ps1
+.\scripts\windows\start.ps1</pre>
+<p>Linux x86-64 · Bash</p>
+<pre>./scripts/linux/setup.sh
+./scripts/linux/doctor.sh
+./scripts/linux/start.sh</pre></div></li>
+<li><div><b>用另一个终端试读</b>
+<p>任选对应平台的试读命令。接收端校验完整语音、时间轴和质检报告，再保存到 <code>outputs</code>。</p>
+<pre>.\scripts\windows\demo.ps1 -Model qwen -Example reading</pre>
+<pre>./scripts/linux/demo.sh --model qwen --example reading</pre></div></li>
+<li><div><b>让 TaleShelf 领取成品</b>
+<p>通过 <code>POST /v1/tasks</code> 一次提交配置 JSON、正文 TXT 和参考 WAV。每份文件默认上限 16 MiB，整包 64 MiB。轮询完成后用资源 ID 下载三个文件，入库成功再删除任务。默认服务仅限本机。跨设备前先配置受限代理或认证隧道及传输保护。</p></div></li>
+</ol>
+</section>
+</main>
+<footer>
+<span><a href="../LICENSE">MITNC-1.0</a> · 自研代码 · 2026</span>
+<nav aria-label="资料"><a href="https://github.com/leoli-dev/tale-shelf-speech-factory/blob/main/docs/layout.md">项目结构</a><a href="https://github.com/leoli-dev/tale-shelf-speech-factory">仓库</a><a href="https://github.com/leoli-dev/tale-shelf-speech-factory/blob/main/docs/benchmarks.md">数据与复现</a><a href="https://github.com/leoli-dev/tale-shelf-speech-factory/blob/main/THIRD_PARTY.md">第三方条款</a></nav>
+</footer>
+<script type="application/json" id="facts">{"titles":{"ferry":"渡口 · 1,998 字符","letter":"信箱 · 754 字符","reading":"多音字 · 41 字符"},"samples":[{"case":"reading","model":"qwen3-tts","duration_ms":10520,"elapsed_seconds":3.309,"approved":3,"attempts":3,"unaligned_unmarked":0},{"case":"letter","model":"qwen3-tts","duration_ms":174980,"elapsed_seconds":14.954,"approved":44,"attempts":44,"unaligned_unmarked":16},{"case":"ferry","model":"qwen3-tts","duration_ms":444600,"elapsed_seconds":43.025,"approved":58,"attempts":67,"unaligned_unmarked":25},{"case":"letter","model":"cosyvoice3","duration_ms":167380,"elapsed_seconds":38.735,"approved":44,"attempts":47,"unaligned_unmarked":18},{"case":"reading","model":"cosyvoice3","duration_ms":9700,"elapsed_seconds":13.176,"approved":4,"attempts":14,"unaligned_unmarked":0},{"case":"ferry","model":"cosyvoice3","duration_ms":438160,"elapsed_seconds":116.135,"approved":57,"attempts":87,"unaligned_unmarked":34}],"stress":[{"model":"qwen3-tts","elapsed_seconds":273.142,"status":"failed","duration_ms":null,"rounds":[{"total":488,"approved":467,"reused":0,"new_takes":669},{"total":508,"approved":492,"reused":467,"new_takes":121},{"total":508,"approved":493,"reused":492,"new_takes":80}],"total_takes":870,"blocked":15,"reasons":{"tone_mismatch":3,"tone_unaligned":2,"transcript":10},"distinct_rejected_phrases":4},{"model":"cosyvoice3","elapsed_seconds":720.5,"status":"failed","duration_ms":null,"rounds":[{"total":469,"approved":452,"reused":0,"new_takes":680},{"total":480,"approved":467,"reused":452,"new_takes":85},{"total":480,"approved":469,"reused":467,"new_takes":59}],"total_takes":824,"blocked":11,"reasons":{"tone_mismatch":4,"tone_unaligned":2,"transcript":5},"distinct_rejected_phrases":4}],"thresholds":[{"model":"qwen3-tts","elapsed_seconds":412.161,"status":"succeeded","duration_ms":2738900,"rounds":[{"total":488,"approved":467,"reused":0,"new_takes":669},{"total":508,"approved":492,"reused":467,"new_takes":121},{"total":508,"approved":493,"reused":492,"new_takes":80}],"total_takes":870,"blocked":0,"warning_segments":15,"quality":{"failed_char_percent":1.3599274705349047,"failed_chars":135,"failed_segments":15,"max_failed_char_percent":10.0,"total_chars":9927},"reasons":{"tone_unaligned":5,"transcript":10},"distinct_rejected_phrases":4},{"model":"cosyvoice3","elapsed_seconds":773.915,"status":"succeeded","duration_ms":2645925,"rounds":[{"total":469,"approved":452,"reused":0,"new_takes":680},{"total":480,"approved":467,"reused":452,"new_takes":85},{"total":480,"approved":469,"reused":467,"new_takes":59}],"total_takes":824,"blocked":0,"warning_segments":11,"quality":{"failed_char_percent":0.9066183136899365,"failed_chars":90,"failed_segments":11,"max_failed_char_percent":10.0,"total_chars":9927},"reasons":{"tone_unaligned":5,"transcript":6},"distinct_rejected_phrases":4}]}</script>
+<script>
+"use strict";
+const {samples,stress,titles,thresholds}=JSON.parse(document.getElementById("facts").textContent);
+const names={"qwen3-tts":"Qwen3-TTS","cosyvoice3":"CosyVoice 3"};
+const tag=(type,cls,txt)=>{
+ const node=document.createElement(type);
+ if(cls)node.className=cls;
+ if(txt!==undefined)node.textContent=txt;
+ return node;
+};
+function show(key){
+ const rows=samples.filter(r=>r.case===key);
+ const cap=Math.ceil(Math.max(...rows.map(r=>r.elapsed_seconds))/5)*5;
+ document.getElementById("story").textContent=titles[key];
+ document.querySelectorAll("button[data-case]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.case===key)));
+ const root=document.getElementById("comparison");
+ root.replaceChildren();
+ for(const r of rows){
+   const sec=r.duration_ms/1000,wall=r.elapsed_seconds;
+   const item=tag("div","metric"),left=tag("div"),line=tag("div","row");
+   line.append(tag("b",null,names[r.model]),tag("span","wait",wall.toFixed(3)+" 秒"));
+   const track=tag("div","track"),fill=tag("div","fill");
+   fill.style.width=(wall/cap*100)+"%";
+   track.append(fill);
+   const details=tag("div","details");
+   for(const t of ["音频 "+sec.toFixed(2)+" 秒","通过 "+r.approved+" 段","候选 "+r.attempts+" 个","未完全对齐 "+r.unaligned_unmarked+" 段"])details.append(tag("span",null,t));
+   left.append(line,track,details);
+   item.append(left,tag("div","factor",(sec/wall).toFixed(2)+"×"));
+   root.append(item);
+ }
+ document.getElementById("scale").textContent="同一试读稿用相同刻度，色条表示等待时间，范围为 0 至 "+cap+" 秒。实时倍数等于音频时长除以等待时间。";
+}
+document.querySelectorAll("button[data-case]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.case)));
+show("ferry");
+const threshold=document.getElementById("threshold");
+function simulate(){
+ const root=document.getElementById("stresslist");
+ root.replaceChildren();
+ if(!threshold.validity.valid||threshold.value===""){
+   root.append(tag("p","subtle warn","请输入 0 至 100 之间的数字，最多两位小数。"));
+   return;
+ }
+ const basis=Math.round(threshold.valueAsNumber*100);
+ for(const r of thresholds){
+   const old=stress.find(o=>o.model===r.model);
+   const q=r.quality,last=r.rounds[r.rounds.length-1];
+   const blocked=10000*q.failed_chars>basis*q.total_chars;
+   const card=tag("div","block"),line=tag("div","line"),result=tag("div","outcome");
+   line.append(tag("h3",null,names[r.model]),tag("strong",null,q.failed_char_percent.toFixed(2)+"%"));
+   const status=blocked?"超限，整节失败":q.failed_segments?"交付整节，附警告":"交付整节，全部通过";
+   result.append(tag("b",blocked?"blocked":null,status),tag("span",null,q.failed_chars.toLocaleString("zh-CN")+" / "+q.total_chars.toLocaleString("zh-CN")+" 字未通过"));
+   const whole=Math.round(r.duration_ms/1000),mins=Math.floor(whole/60),secs=whole%60;
+   const facts="实际成品 "+mins+" 分 "+secs+" 秒，生成耗时 "+r.elapsed_seconds.toFixed(1)+"\u00a0秒。";
+   const pass="严格通过 "+last.approved+" / "+last.total+" 段，"+r.warning_segments+" 段附有警告。";
+   card.append(line,result,tag("p",null,pass),tag("p",null,facts),tag("p","micro","旧版未通过 "+old.blocked+" 段，未交付。新版共生成 "+r.total_takes+" 个候选。"));
+   root.append(card);
+ }
+}
+threshold.addEventListener("input",simulate);
+document.querySelectorAll("button[data-limit]").forEach(b=>b.addEventListener("click",()=>{
+ threshold.value=b.dataset.limit;
+ simulate();
+}));
+simulate();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+{
+  "revision_id": "story-v1",
+  "text": "雨停了。\n我家门口有一个很旧的信箱。\n每天早上七点，我都要下楼看一眼。\n其实已经很久没有人给我写信了。",
+  "model": "cosyvoice3",
+  "speed": 1.0,
+  "reference_text": "希望你以后能够做的比我还好呦。",
+  "breaks": [{"end_char": 5, "pause_ms": 340}]
+}

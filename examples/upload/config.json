@@ -1,0 +1,25 @@
+{
+  "revision_id": "story-v2",
+  "model": "cosyvoice3",
+  "speed": 1.0,
+  "reference_text": "希望你以后能够做的比我还好呦。",
+  "readings": [
+    {
+      "start_char": 2,
+      "end_char": 6,
+      "spoken": "六点零五分"
+    },
+    {
+      "start_char": 15,
+      "end_char": 18,
+      "spoken": "单先生",
+      "phonetic": "[sh][àn]先生"
+    },
+    {
+      "start_char": 38,
+      "end_char": 39,
+      "spoken": "行",
+      "phonetic": "[h][áng]"
+    }
+  ]
+}

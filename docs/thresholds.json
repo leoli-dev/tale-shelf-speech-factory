@@ -1,0 +1,87 @@
+{
+  "example_sha256": "18d7b082551761c1915ee5f13b7ae7fb6996f4a2f0b1b29de190c0168cc47bed",
+  "results": [
+    {
+      "model": "qwen3-tts",
+      "elapsed_seconds": 412.161,
+      "status": "succeeded",
+      "duration_ms": 2738900,
+      "rounds": [
+        {
+          "total": 488,
+          "approved": 467,
+          "reused": 0,
+          "new_takes": 669
+        },
+        {
+          "total": 508,
+          "approved": 492,
+          "reused": 467,
+          "new_takes": 121
+        },
+        {
+          "total": 508,
+          "approved": 493,
+          "reused": 492,
+          "new_takes": 80
+        }
+      ],
+      "total_takes": 870,
+      "blocked": 0,
+      "warning_segments": 15,
+      "quality": {
+        "failed_char_percent": 1.3599274705349047,
+        "failed_chars": 135,
+        "failed_segments": 15,
+        "max_failed_char_percent": 10.0,
+        "total_chars": 9927
+      },
+      "reasons": {
+        "tone_unaligned": 5,
+        "transcript": 10
+      },
+      "distinct_rejected_phrases": 4
+    },
+    {
+      "model": "cosyvoice3",
+      "elapsed_seconds": 773.915,
+      "status": "succeeded",
+      "duration_ms": 2645925,
+      "rounds": [
+        {
+          "total": 469,
+          "approved": 452,
+          "reused": 0,
+          "new_takes": 680
+        },
+        {
+          "total": 480,
+          "approved": 467,
+          "reused": 452,
+          "new_takes": 85
+        },
+        {
+          "total": 480,
+          "approved": 469,
+          "reused": 467,
+          "new_takes": 59
+        }
+      ],
+      "total_takes": 824,
+      "blocked": 0,
+      "warning_segments": 11,
+      "quality": {
+        "failed_char_percent": 0.9066183136899365,
+        "failed_chars": 90,
+        "failed_segments": 11,
+        "max_failed_char_percent": 10.0,
+        "total_chars": 9927
+      },
+      "reasons": {
+        "tone_unaligned": 5,
+        "transcript": 6
+      },
+      "distinct_rejected_phrases": 4
+    }
+  ]
+}

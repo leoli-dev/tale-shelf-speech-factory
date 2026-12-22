@@ -1,0 +1,141 @@
+"""只翻译 OpenAPI 展示文字，保留客户端所用的字段名、路径和枚举值。"""
+
+TITLES = {
+    "Task Id": "任务编号",
+    "Resource Id": "资源编号",
+    "Part": "资源类型",
+    "Percent": "进度百分比",
+    "Approved": "严格通过段数",
+    "Total": "总数",
+    "Attempts": "候选次数",
+    "Counts": "进度统计",
+    "Cause": "原因",
+    "Exception": "异常类型",
+    "Frames": "调用栈",
+    "Exit Code": "退出码",
+    "Diagnostic": "诊断信息",
+    "Code": "错误码",
+    "Error": "请求错误",
+    "Issues": "问题列表",
+    "Reuse Until Ms": "可复用截止时间（毫秒）",
+    "Failure": "任务失败详情",
+    "Bytes": "字节数",
+    "Sha256": "SHA-256 摘要",
+    "FileInfo": "文件信息",
+    "Files": "交付文件",
+    "File": "文件名",
+    "Line": "行号",
+    "Function": "函数名",
+    "Frame": "调用位置",
+    "Start Char": "原文起点",
+    "End Char": "原文终点（不含）",
+    "Reasons": "原因列表",
+    "Issue": "问题范围",
+    "Total Chars": "有效字数",
+    "Failed Chars": "未通过字数",
+    "Failed Segments": "未通过段数",
+    "Failed Char Percent": "未通过字数占比",
+    "Max Failed Char Percent": "未通过字数占比上限",
+    "QualitySummary": "质检摘要",
+    "Duration Ms": "时长（毫秒）",
+    "Result": "交付结果",
+    "Status": "状态",
+    "Phase": "阶段",
+    "Request Sha256": "请求摘要",
+    "Task": "任务",
+    "Pause Ms": "停顿时长（毫秒）",
+    "Break": "停顿点",
+    "Spoken": "朗读文本",
+    "Phonetic": "注音",
+    "Reading": "指定读法",
+    "Revision Id": "正文版本编号",
+    "Model": "合成模型",
+    "Speed": "语速",
+    "Reference Text": "参考录音逐字稿",
+    "Retry Of": "重试来源任务",
+    "Readings": "读法列表",
+    "Breaks": "停顿列表",
+    "Configuration": "合成配置",
+    "Text": "正文",
+    "Section": "整节输入",
+    "Start Ms": "开始时间（毫秒）",
+    "End Ms": "结束时间（毫秒）",
+    "Chunk": "朗读段",
+    "Audio Sha256": "音频摘要",
+    "Text Sha256": "原文摘要",
+    "Version": "格式版本",
+    "Granularity": "粒度",
+    "Offset Unit": "原文偏移单位",
+    "Time Unit": "时间单位",
+    "Sample Rate": "采样率",
+    "Samples": "采样点数",
+    "Chunks": "朗读段列表",
+    "Timeline": "时间轴",
+    "Attempt": "候选序号",
+    "Aligned": "是否对齐",
+    "Marks": "标注数",
+    "Alternate": "是否使用备选读音",
+    "From Prior": "是否沿用前一轮",
+    "Homophones": "同音字数",
+    "Particles": "语气词数",
+    "Detail": "逐段明细",
+    "Chars": "有效字数",
+    "Repair Round": "补录轮次",
+    "FallbackWarning": "交付警告",
+    "Segments": "段数",
+    "PriorRound": "历史轮次",
+    "Reused": "复用段数",
+    "RestoredRange": "恢复范围",
+    "Earlier Rounds": "既往轮次",
+    "UnitReport": "批次报告",
+    "Verdict": "质检结论",
+    "Policy": "质检策略",
+    "Asr": "转写检查",
+    "Phones": "音素检查",
+    "Scope": "检查范围",
+    "Retakes": "补录次数",
+    "Explicit Marks": "显式标注数",
+    "Unaligned Unmarked": "未完全对齐的无标注段数",
+    "Speech Samples": "语音采样点数",
+    "Details": "质检明细",
+    "Units": "批次列表",
+    "QualityReport": "质检报告",
+}
+
+RESPONSES = {
+    "200": "请求成功",
+    "202": "任务已受理",
+    "204": "已撤销，响应无正文",
+    "206": "返回指定字节范围",
+    "400": "请求格式无效",
+    "401": "缺少凭据或凭据无效",
+    "404": "任务或资源不存在",
+    "409": "同一任务编号的输入冲突",
+    "410": "任务已撤销",
+    "411": "缺少 Content-Length",
+    "413": "上传内容超过限制",
+    "422": "请求数据校验失败",
+    "429": "并发请求过多或任务队列已满",
+    "503": "服务暂不可用",
+    "507": "存储空间不足",
+}
+
+
+def localize(document):
+    def visit(node):
+        if isinstance(node, list):
+            for value in node:
+                visit(value)
+        if isinstance(node, dict):
+            if isinstance(node.get("title"), str):
+                node["title"] = TITLES.get(node["title"], node["title"])
+            for value in node.values():
+                visit(value)
+
+    visit(document)
+    for operations in document["paths"].values():
+        for operation in operations.values():
+            for code, response in operation["responses"].items():
+                # 保留端点自己写明的行为，例如同一幂等请求返回 200。
+                if code in RESPONSES and response["description"].isascii():
+                    response["description"] = RESPONSES[code]

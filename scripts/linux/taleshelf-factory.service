@@ -1,0 +1,20 @@
+[Unit]
+Description=TaleShelf Speech Factory loopback API
+After=network.target
+
+[Service]
+Type=exec
+User=taleshelf
+Group=taleshelf
+WorkingDirectory=/opt/taleshelf-speech-factory
+ExecStart=/opt/taleshelf-speech-factory/scripts/linux/start.sh
+Restart=on-failure
+RestartSec=5s
+UMask=0077
+PrivateTmp=yes
+NoNewPrivileges=yes
+KillMode=mixed
+TimeoutStopSec=150s
+
+[Install]
+WantedBy=multi-user.target

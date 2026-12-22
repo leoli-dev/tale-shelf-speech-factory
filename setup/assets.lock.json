@@ -1,0 +1,185 @@
+{
+  "models": {
+    "asr": {
+      "repo": "csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17",
+      "revision": "2365baeacb507f821a0c8120fcee3d484dba7a07",
+      "files": {
+        "LICENSE": [
+          71,
+          "221c6df10b0931a5629adad671ea48fb7747e034c414b6d2bfa275bc3dd4ea17"
+        ],
+        "model.int8.onnx": [
+          239233841,
+          "c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51"
+        ],
+        "tokens.txt": [
+          315894,
+          "f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc"
+        ]
+      }
+    },
+    "tones": {
+      "repo": "thin-nwe-soe/hanziflow-v2-1-multihead-wav2vec2",
+      "revision": "93c4b3f185f67b2f82135b34ca0397ddf8254de1",
+      "files": {
+        "config.json": [
+          3808,
+          "a94adc79de9121497540fbbca5f0d5512dbba5fae4891ebf0c89c776b5e631bf"
+        ],
+        "model.safetensors": [
+          1262115108,
+          "889281f1c22101fd93c1362e1788e7fca22c6d13e1067b5b0250b9962fb4c10d"
+        ],
+        "preprocessor_config.json": [
+          214,
+          "60ca5a31e13f69ee2fbf147504c8676db5f6398fd7a6b12294341dff838edfcf"
+        ],
+        "v2_1_final_vocabulary.json": [
+          541,
+          "0aba8b6ff403fa07b3feb5d85ccfdd9adebadf6bade8a4e058f99ce944807713"
+        ],
+        "v2_1_initial_vocabulary.json": [
+          272,
+          "96903427bd78a6d5be7067a7b98a0928e830f81b641a6c3924ecb3db266867a0"
+        ],
+        "v2_1_tone_vocabulary.json": [
+          87,
+          "46c3ab99b08980e59f49b8a83e557fef2c6859a1b81048a53ddfea84c9f55375"
+        ]
+      }
+    },
+    "qwen": {
+      "repo": "Qwen/Qwen3-TTS-12Hz-1.7B-Base",
+      "revision": "fd4b254389122332181a7c3db7f27e918eec64e3",
+      "files": {
+        "config.json": [
+          4494,
+          "b4f01752d15a488abde3e1ab44723ae4f4b9e68a4037257b098b3737893cc1f9"
+        ],
+        "generation_config.json": [
+          245,
+          "f1b90b4513f3b34c62851049e2492d7b4c5940daf1276f89c82b8ef04127f3aa"
+        ],
+        "merges.txt": [
+          1671839,
+          "599bab54075088774b1733fde865d5bd747cbcc7a547c5bc12610e874e26f5e3"
+        ],
+        "model.safetensors": [
+          3857413744,
+          "38fc7fc51c5e776e840414b6fd443962e9411b9654888fd7913e4da643cb857c"
+        ],
+        "preprocessor_config.json": [
+          127,
+          "efdde1022ea9d76928bf7a9cd53139138f5ba2e466e837f08f6105ab1af1c119"
+        ],
+        "speech_tokenizer/config.json": [
+          2336,
+          "ee65bb901c876664ab8707c487157aa1a6ee57c65969b28fb5ec9dc211e68167"
+        ],
+        "speech_tokenizer/configuration.json": [
+          76,
+          "6bc26d64eb5024b4d1dab5a52371958b429256d6c9d59787f1f5294a54e0cebd"
+        ],
+        "speech_tokenizer/model.safetensors": [
+          682293092,
+          "836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258"
+        ],
+        "speech_tokenizer/preprocessor_config.json": [
+          234,
+          "fcb3805e597e786d4067706e602f6688524640f8d3396790e2e09b5942fcbdfb"
+        ],
+        "tokenizer_config.json": [
+          7344,
+          "dc3c31c3bdaedd5016382bb3cbe07323026775ad51f5a4fb564505992ae4a670"
+        ],
+        "vocab.json": [
+          2776833,
+          "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+        ]
+      }
+    },
+    "cosy": {
+      "repo": "FunAudioLLM/Fun-CosyVoice3-0.5B-2512",
+      "revision": "29e01c4e8d000f4bcd70751be16fa94bf3d85a18",
+      "files": {
+        "CosyVoice-BlankEN/config.json": [
+          659,
+          "168aa1bd401abc3bc262ba15ba4e499627a8b4e006e9d050b47c22de20660185"
+        ],
+        "CosyVoice-BlankEN/generation_config.json": [
+          242,
+          "e558847a8b4402616f1273797b015104dc266fe4b520056fca88823ba8f8ebe6"
+        ],
+        "CosyVoice-BlankEN/merges.txt": [
+          1402109,
+          "ac8ff86a72bee70828fbc1119bc4398c6f3a9a6e490d7b0dbe917be025478bd0"
+        ],
+        "CosyVoice-BlankEN/model.safetensors": [
+          988097824,
+          "130282af0dfa9fe5840737cc49a0d339d06075f83c5a315c3372c9a0740d0b96"
+        ],
+        "CosyVoice-BlankEN/tokenizer_config.json": [
+          1287,
+          "482bd979881423375ca5414e4e0d94cd7c5349dbb17fffd46b4d36d71e62a1bc"
+        ],
+        "CosyVoice-BlankEN/vocab.json": [
+          2776833,
+          "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+        ],
+        "campplus.onnx": [
+          28303423,
+          "a6ac6a63997761ae2997373e2ee1c47040854b4b759ea41ec48e4e42df0f4d73"
+        ],
+        "config.json": [
+          2,
+          "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        ],
+        "configuration.json": [
+          47,
+          "c502b6328c67638b401df8dd05de89e9e8d1cff9cd0ada10dfbdbe13556c20de"
+        ],
+        "cosyvoice3.yaml": [
+          6934,
+          "f5a6b2c6f05139d0f18861a1fe506f751e787026b77c05f7e8fef9f8a4405965"
+        ],
+        "flow.pt": [
+          1329116148,
+          "a6fab32a7825e5b0bc855ddd948f8db9370b0a786fbc249caa4595e95b608e4b"
+        ],
+        "hift.pt": [
+          83202622,
+          "b279d7641eb97ae55b3b540cfba4f953c26492a2df758328a89a4d007ab87a65"
+        ],
+        "llm.pt": [
+          2024669519,
+          "69f43bd545131c30e98947fb360ea8b4dc9916d8e83dded7757c7ea4f5a24970"
+        ],
+        "speech_tokenizer_v3.onnx": [
+          969451503,
+          "23236a74175dbdda47afc66dbadd5bcb41303c467a57c261cb8539ad9db9208d"
+        ]
+      }
+    }
+  },
+  "sources": {
+    "cosyvoice": {
+      "repo": "FunAudioLLM/CosyVoice",
+      "revision": "074ca6dc9e80a2f424f1f74b48bdd7d3fea531cc",
+      "size": 1633232,
+      "sha256": "4e7b1ce909f97abcc8afa0a890f92ccf2839ff435c698d4f04a1ba7aa71a022f",
+      "tree_sha256": "bebca269ea754d69fb39de2bea5f2a08615865ff732400fe6a43ef85162dcdd3"
+    },
+    "matcha": {
+      "repo": "shivammehta25/Matcha-TTS",
+      "revision": "dd9105b34bf2be2230f4aa1e4769fb586a3c824e",
+      "size": 525858,
+      "sha256": "75701744385a813822b2561b02562e4efe5e241d0142c21969642fcb15f61c15",
+      "tree_sha256": "47d04df4bc54b9b1f3498d721b582c4cfee0f224aae77df41e433032f88b9c1b"
+    }
+  },
+  "sample": {
+    "url": "https://raw.githubusercontent.com/FunAudioLLM/CosyVoice/074ca6dc9e80a2f424f1f74b48bdd7d3fea531cc/asset/zero_shot_prompt.wav",
+    "size": 334138,
+    "sha256": "c7b31d6dbe7cc6a716dded00550db5b50940bf209e424e4ad207b12e657c8ff6"
+  }
+}
