@@ -11,6 +11,7 @@ import httpx
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 from taleshelf_factory.client import receiver
+from taleshelf_factory.speedlab.profiles import ENGINES
 from taleshelf_factory.config import network
 from taleshelf_factory.linux import api_owner, service_key
 
@@ -21,7 +22,7 @@ def main(command, argv):
     parser.add_argument(
         "--task-id", type=uuid.UUID, default=uuid.uuid4(), help="用于继续已有任务的 UUIDv4"
     )
-    models = {"qwen": "qwen3-tts", "cosy": "cosyvoice3"}
+    models = {profile.name: model for model, profile in ENGINES.items()}
     if command == "demo":
         parser.add_argument("--model", choices=models, default="qwen")
         parser.add_argument(

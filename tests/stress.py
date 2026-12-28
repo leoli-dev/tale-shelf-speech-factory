@@ -20,12 +20,12 @@ def stress_case():
     assert len(spec.text) == 11785 and len(han(spec.text)) == 9927 and len(spec.readings) == 78
     assert len(spec.text.splitlines()) == 469 and len(set(spec.text.splitlines())) == 96
     sizes = {}
-    for m in ("cosyvoice3", "qwen3-tts"):
+    for m in ("cosyvoice3", "qwen3-tts", "breeze-tts-2"):
         spec.model = m
         spans = plan(spec)
         sizes[m] = len(spans)
         assert "".join(spec.text[s["start_char"] : s["end_char"]] for s in spans) == spec.text
-    assert sizes == {"cosyvoice3": 469, "qwen3-tts": 488}
+    assert sizes == {"cosyvoice3": 469, "qwen3-tts": 488, "breeze-tts-2": 488}
     return spec.text, sizes, hashlib.sha256(source).hexdigest()
 
 
@@ -67,26 +67,35 @@ def report(test, text, sizes):
         counts.update(issue["reasons"])
         phrases[text[a:b].strip()] += 1
         end = b
-    rounds = []
-    approved = 0
-    for i, row in enumerate(test["round_details"]):
-        assert row["round"] == i and row["reused"] == approved
+    # Each work unit starts at round zero with an independent repair budget.
+    units = []
+    for row in test["round_details"]:
+        if row["round"] == 0:
+            units.append([])
+        assert units
+        rounds = units[-1]
+        assert row["round"] == len(rounds)
+        assert row["reused"] == (rounds[-1]["approved"] if rounds else 0)
         # Each round's counter includes one take for each reused recording.
         # Count those takes only in the round that actually generated them.
         new = row["attempts"] - row["reused"]
         assert new >= row["total"] - row["reused"]
         assert row["reused"] <= row["approved"] <= row["total"]
-        approved = row["approved"]
-        rounds.append(dict(total=row["total"], approved=approved, reused=row["reused"], new_takes=new))
-    assert rounds[0]["total"] == sizes[model]
-    assert rounds[-1]["total"] == prog["total"] and approved == prog["approved"]
-    assert sum(r["new_takes"] for r in rounds) == prog["attempts"]
+        rounds.append(
+            dict(total=row["total"], approved=row["approved"], reused=row["reused"], new_takes=new)
+        )
+    assert sum(unit[0]["total"] for unit in units) == sizes[model]
+    for field in ("total", "approved"):
+        assert sum(unit[-1][field] for unit in units) == prog[field]
+    assert sum(r["new_takes"] for unit in units for r in unit) == prog["attempts"]
+    # Preserve the historical single-unit format for the two archived runs.
+    breakdown = {"rounds": units[0]} if len(units) == 1 else {"units": units}
     return dict(
         model=model,
         elapsed_seconds=test["wall_s"],
         status=test["status"],
         duration_ms=test.get("ms"),
-        rounds=rounds,
+        **breakdown,
         total_takes=prog["attempts"],
         blocked=0 if published else len(issues),
         warning_segments=len(issues) if published else 0,

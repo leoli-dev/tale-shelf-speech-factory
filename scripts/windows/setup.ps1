@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 [CmdletBinding()]
 param(
-    [ValidateSet("both", "qwen", "cosy", "api")][string] $Profile = "both",
+    [ValidateSet("both", "qwen", "cosy", "breeze", "api")][string] $Profile = "both",
     [switch] $Offline,
     [switch] $CheckOnly
 )

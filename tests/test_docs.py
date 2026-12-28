@@ -6,7 +6,7 @@ import re
 from urllib.parse import unquote, urlsplit
 
 import pytest
-from report import refresh
+from report import dataset, refresh
 from stress import report, stress_case
 
 from taleshelf_factory.processing.section import Section, plan
@@ -71,17 +71,30 @@ def test_api_guide_example():
     request = Section.model_validate_json(payload)
     for reading in request.readings:
         assert request.text[reading.start_char : reading.end_char] == reading.spoken
-    for model in ("qwen3-tts", "cosyvoice3"):
+    for model in ("qwen3-tts", "cosyvoice3", "breeze-tts-2"):
         spans = plan(request.model_copy(update={"model": model}))
         assert spans[0]["start_char"] == 0 and spans[-1]["end_char"] == len(request.text)
         assert any(s["end_char"] == 8 and s["row"]["pause_ms"] == 300 for s in spans)
 
 
+def test_breeze_guide_configuration():
+    guide = (ROOT / "docs/breeze.md").read_text(encoding="utf8")
+    [example] = re.findall(r"~~~json\n(.*?)\n~~~", guide, re.S)
+    text = (ROOT / "examples/upload/section.txt").read_bytes().decode("utf-8-sig")
+    request = Section(text=text, **json.loads(example))
+    assert request.model == "breeze-tts-2"
+    assert plan(request)[-1]["end_char"] == len(text)
+
+
 def test_benchmark_evidence():
     results = json.loads((ROOT / "docs/benchmarks.json").read_bytes())
+    results.extend(json.loads((ROOT / "docs/breeze-benchmarks.json").read_bytes()))
     expected = {
-        (model, case) for model in ("qwen3-tts", "cosyvoice3") for case in ("reading", "letter", "ferry")
+        (model, case)
+        for model in ("qwen3-tts", "cosyvoice3", "breeze-tts-2")
+        for case in ("reading", "letter", "ferry")
     }
+    assert {(row["model"], row["case"]) for row in dataset()["samples"]} == expected
     assert len(results) == len(expected)
     for row in results:
         expected.remove((row["model"], row["case"]))
@@ -127,6 +140,49 @@ def test_stress_results_cover_both_models():
         assert sum(r["new_takes"] for r in rounds) == result["total_takes"]
         assert rounds[-1]["total"] - rounds[-1]["approved"] == result["blocked"]
         assert (result["duration_ms"] is None) == (result["status"] == "failed")
+
+
+def test_stress_report_checks_each_units_retakes_independently():
+    data = dict(
+        model="breeze-tts-2",
+        chars=4,
+        status="succeeded",
+        wall_s=5,
+        ms=1000,
+        progress=dict(approved=4, total=4, attempts=7),
+        round_details=[
+            dict(round=0, total=2, approved=1, reused=0, attempts=3),
+            dict(round=1, total=2, approved=2, reused=1, attempts=3),
+            dict(round=0, total=2, approved=2, reused=0, attempts=2),
+        ],
+    )
+    result = report(data, "这是原文", {"breeze-tts-2": 4})
+    assert result["total_takes"] == 7
+    assert [[r["new_takes"] for r in unit] for unit in result["units"]] == [[3, 2], [2]]
+    data["round_details"][-1].update(reused=1, attempts=3)
+    with pytest.raises(AssertionError):
+        report(data, "这是原文", {"breeze-tts-2": 4})
+
+
+def test_breeze_report_uses_both_checkpoints_and_whole_text_for_thresholds():
+    from taleshelf_factory.api.schemas import QualitySummary, source_chars
+
+    text, sizes, digest = stress_case()
+    data = json.loads((ROOT / "docs/breeze-thresholds.json").read_bytes())
+    assert data["example_sha256"] == digest
+    [raw] = data["results"]
+    assert raw["model"] == "breeze-tts-2" and raw["status"] == "succeeded"
+    units = raw["units"]
+    assert len(units) == 2 and sum(u[0]["total"] for u in units) == sizes[raw["model"]]
+    assert sum(r["new_takes"] for u in units for r in u) == raw["total_takes"]
+    [row] = [r for r in dataset()["thresholds"] if r["model"] == raw["model"]]
+    assert row["approved"] == sum(u[-1]["approved"] for u in units)
+    assert row["total"] == sum(u[-1]["total"] for u in units)
+    q = QualitySummary.model_validate(row["quality"])
+    assert q.total_chars == source_chars(text, 0, len(text))
+    assert q.failed_segments == row["warning_segments"] == row["total"] - row["approved"]
+    assert not q.exceeded and q.max_failed_char_percent == 10
+    assert QualitySummary.measure(q.total_chars, q.failed_chars, q.failed_segments, 1).exceeded
 
 
 def test_offline_report_matches_raw_data():

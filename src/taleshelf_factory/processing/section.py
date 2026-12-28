@@ -5,11 +5,11 @@ import io
 import json
 import re
 import wave
-from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from taleshelf_factory.speedlab.common import han, latin_end, speech_chars, validate_rows
 from taleshelf_factory.speedlab.checks import qwen_rows, targets
+from taleshelf_factory.speedlab.profiles import ENGINES, Model
 from taleshelf_factory.processing.book import ARABIC, CLOSE, END, SOFT, integer
 
 
@@ -40,7 +40,7 @@ class Configuration(Strict):
         description="按整节原文的有效字数计算未通过片段的占比上限。服务默认值为 10%。恰好达到上限可交付，设为 0 要求全部通过。",
     )
     revision_id: str = Field(min_length=1, max_length=128, pattern=r"^[A-Za-z0-9_.-]+$")
-    model: Literal["cosyvoice3", "qwen3-tts"]
+    model: Model
     speed: float = Field(default=1.0, ge=0.8, le=1.3)
     reference_text: str = Field(min_length=1, max_length=2000)
     retry_of: str | None = Field(
@@ -108,6 +108,8 @@ def _tokens(spec: Section):
     text = spec.text
     check_text(text)
     check_text(spec.reference_text)
+    if spec.model == "breeze-tts-2":
+        check_breeze_text(spec.reference_text)
     stops = {b.end_char: b.pause_ms for b in spec.breaks}
     if len(stops) != len(spec.breaks) or any(k > len(text) for k in stops):
         raise ValueError("invalid_break")
@@ -124,6 +126,8 @@ def _tokens(spec: Section):
         ):
             raise ValueError("invalid_reading")
         check_text(r.spoken)
+        if spec.model == "breeze-tts-2":
+            check_breeze_text(r.spoken)
         phonetic = r.phonetic or r.spoken
         check_text(phonetic)
         if any(c in r.spoken + phonetic for c in "\r\n") or not speech_chars(r.spoken):
@@ -223,9 +227,16 @@ def _next_span(units, final, pause, text, target, hard):
     return e, dict(start_char=a, end_char=b, row=row)
 
 
+def check_breeze_text(text):
+    # A plain clone must not introduce speaker, sound-event, or instruction tokens.
+    if "[" in text or "]" in text or re.search(r"<[a-zA-Z0-9_]+>", text):
+        raise ValueError("reserved_breeze_token")
+
+
 def iter_spans(spec: Section):
     """Emit validated original-coordinate spans without a per-character book-sized array."""
-    target, hard = (60, 88) if spec.model == "cosyvoice3" else (46, 90)
+    profile = ENGINES[spec.model]
+    target, hard = profile.target, profile.hard
     units = []
     has_speech = False
     number = 0
@@ -239,6 +250,8 @@ def iter_spans(spec: Section):
                 rows = validate_rows([(number, row)])
                 if spec.model == "qwen3-tts":
                     span["row"] = qwen_rows(rows, "qwen17", True)[0]
+                elif spec.model == "breeze-tts-2":
+                    check_breeze_text(row["spoken"])
                 has_speech = True
             yield span
             number += 1

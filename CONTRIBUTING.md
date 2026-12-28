@@ -82,7 +82,7 @@ name=qwen
   --generate-hashes --no-header --no-annotate --no-strip-extras -o "setup/linux/$name.txt"
 ~~~
 
-更新另一款模型时把 `qwen` 改成 `cosy`。共享的 `qa` 和 `https` 文件在 `setup/` 下，两个平台都要验证。改锁文件后重新执行对应的安装与诊断。更新 uv 时一并校验压缩包和包内可执行文件的 SHA-256。
+更新其他模型时把 `qwen` 改成 `cosy` 或 `breeze`。Breeze 使用[独立资产清单](setup/breeze.assets.lock.json)、[Windows 依赖锁](setup/breeze.txt)和 [Linux 依赖锁](setup/linux/breeze.txt)。只改 Breeze 时保留 Qwen 和 Cosy 的安装校验记录。共享的 `qa` 和 `https` 文件在 `setup/` 下，两个平台都要验证。改锁文件后重新执行对应的安装与诊断。更新 uv 时一并校验压缩包和包内可执行文件的 SHA-256。
 
 更新模型资源时，核对上游提交、模型信息、文件名、大小、摘要、安装步骤和许可。Hugging Face 小文件对照仓库对象，大文件对照公布的 SHA-256。源码包还需核对选定路径和内容摘要。若下载结果意外变化，先查明原因再更新校验值。
 
@@ -91,6 +91,7 @@ name=qwen
 - 只使用已获授权的声音。按[实机测试说明](docs/benchmarks.md)记录模型、显卡、批量限制、冷启动与预热耗时、成品时长、拦截原因、重试次数，以及时间轴和解码音频有无变化。
 - 参考[长文本测试](docs/long-text.md)验证文件准入、合成信号下的百万字发布、显卡检查点与异常恢复。每次在 `.work/` 下新建输出目录。长时间推理和大文件测试按需运行。
 - 修改排队归属、取消、修复或成品发布时，至少补一个失败用例。除非通过新版本明确变更，保留四项核心操作的兼容性。
-- 复核 `docs/benchmarks.json`、`docs/stress.json` 和 `docs/thresholds.json` 后，用 `.runtime/api/bin/python -I -B tests/report.py` 或 `.\.runtime\api\Scripts\python.exe -I -B tests/report.py` 同步离线报告。核对文字与数据，重新跑文档测试。
+- [Breeze 实测](docs/breeze.md#复测)使用独立的合成参考音。用 `tests/compare.py` 核对解码音频和时间轴，用 `tests/stress.py` 汇总各批的补录轮次。只发布脱敏计数与摘要，保留每批的轮次顺序。
+- 复核 `docs/benchmarks.json`、`docs/stress.json`、`docs/thresholds.json` 及对应的 `docs/breeze-benchmarks.json`、`docs/breeze-thresholds.json` 后，用 `.runtime/api/bin/python -I -B tests/report.py` 或 `.\.runtime\api\Scripts\python.exe -I -B tests/report.py` 同步离线报告。核对文字与数据，重新跑文档测试。
 
 提交前运行 `git diff --cached --stat` 和 `git diff --cached --check`。请检查补丁和图片，移除录音、私有文本、日志、数据库、服务密钥、外部仓库和模型缓存。

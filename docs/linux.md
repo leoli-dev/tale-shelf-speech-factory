@@ -6,14 +6,14 @@ Linux 入口都在 [scripts/linux/](../scripts/linux/)，通过 Bash 调用本�
 
 ## 验证范围
 
-Linux 验证覆盖全新安装、离线重装、两款模型的 CUDA 自检、公开样音预处理、API 启停、提交和下载、HTTPS 白名单及 systemd 服务联动。[长文与容量测试](long-text.md#linux-验证)使用合成信号。GPU 资源不足时，请求会进入 `waiting_gpu`。现有[合成耗时](benchmarks.md)不能用于推算 Linux 服务器的 GPU 吞吐量。部署后先用下方 `reading` 示例完成一次真实合成和下载，再接入正式队列。
+Linux 验证覆盖全新安装、离线重装、Qwen 与 Cosy 的 CUDA 自检、公开样音预处理、API 启停、提交和下载、HTTPS 白名单及 systemd 服务联动。[长文与容量测试](long-text.md#linux-验证)使用合成信号。GPU 资源不足时，请求会进入 `waiting_gpu`。现有[合成耗时](benchmarks.md)不能用于推算 Linux 服务器的 GPU 吞吐量。部署后先用下方 `reading` 示例完成一次真实合成和下载，再接入正式队列。
 
 ## 准备主机
 
 - 面向 **Linux x86-64、glibc**。不同组件对 glibc 的要求有差异，建议使用仍受维护的较新发行版。使用本地 ext4 或 XFS 等支持文件锁、硬链接和原子重命名的文件系统。安装目录需要允许执行程序。ARM、Alpine/musl 和纯 CPU 语音合成不在本次支持范围。
 - 用普通账户安装和运行。同一目录只运行一个 API。不要在 Windows 和 Linux 间共享虚拟环境、活动队列或服务密钥。需要迁移模型时，先确认授权，再复制已校验的 `models/` 和 `third_party/`，在目标机重新安装。
 - 首次安装需访问 GitHub Releases、Astral、PyPI、PyTorch、Hugging Face 和文件分发域名。双模型建议至少留 **60 GB**，成品和临时音频另计。先阅读[第三方许可](../THIRD_PARTY.md)。安装器不依赖 PowerShell、Docker、系统 Python 或全局 uv。
-- 合成使用一张支持 CUDA 12.8 的 NVIDIA GPU，驱动由主机提供。安装前用同一账户执行 `nvidia-smi`。模型初次加载要求连续三次采样至少 8,000 MiB 空闲、GPU 利用率不超过 50%。这只是加载门槛，实际峰值与输入有关。只做 API 开发可以跳过显卡检查。
+- 合成使用一张支持 CUDA 12.8 的 NVIDIA GPU，驱动由主机提供。安装前用同一账户执行 `nvidia-smi`。连续三次采样的 GPU 利用率均需不超过 50%。首次加载 Qwen 或 Cosy 至少空闲 8,000 MiB，Breeze 至少空闲 10,400 MiB。这只是加载门槛，实际峰值与输入有关。只做 API 开发可以跳过显卡检查。
 
 使用 APT 的发行版可参考以下命令安装基础依赖。仅系统依赖和可选的系统服务配置需要管理员权限。
 
@@ -40,9 +40,10 @@ cd tale-shelf-speech-factory
 | --- | --- | --- |
 | Qwen3-TTS | `./scripts/linux/setup.sh --profile qwen` | `./scripts/linux/doctor.sh --profile qwen` |
 | CosyVoice 3 | `./scripts/linux/setup.sh --profile cosy` | `./scripts/linux/doctor.sh --profile cosy` |
-| 两款模型 | `./scripts/linux/setup.sh` | `./scripts/linux/doctor.sh` |
+| [Breeze TTS 2](breeze.md) | `./scripts/linux/setup.sh --profile breeze` | `./scripts/linux/doctor.sh --profile breeze` |
+| Qwen 和 Cosy | `./scripts/linux/setup.sh` | `./scripts/linux/doctor.sh` |
 
-Qwen 使用 Python 3.11.15 和 PyTorch 2.10.0+cu128，Cosy 使用 Python 3.10.20 和 PyTorch 2.7.0+cu128，两者使用独立的 [Linux 锁文件](../setup/linux/)。质检共用 Python 3.11.15 的 SenseVoice 环境和本地 HanziFlow 权重。API 与 GPU 子进程均使用 `.runtime/api/` 中固定的 FFmpeg。无需激活虚拟环境。
+Qwen 使用 Python 3.11.15 和 PyTorch 2.10.0+cu128，Cosy 使用 Python 3.10.20 和 PyTorch 2.7.0+cu128，Breeze 使用 Python 3.11.15 和 PyTorch 2.9.1+cu128。三个引擎各用独立的 [Linux 锁文件](../setup/linux/)。质检共用 Python 3.11.15 的 SenseVoice 环境和本地 HanziFlow 权重。API 与 GPU 子进程均使用 `.runtime/api/` 中固定的 FFmpeg。无需激活虚拟环境。
 
 - 安装中断可原地重跑。模型校验字节数和 SHA-256，已有文件通过核验后复用。安装单模型后可再安装另一款。
 - `./scripts/linux/setup.sh --profile qwen --check-only` 只检查已有安装、依赖、模型、源码、示例音和安装标记，缺失时失败。`doctor.sh` 还会离线实际导入模块、探测 CUDA、加载质检模型。
@@ -54,12 +55,13 @@ Qwen 使用 Python 3.11.15 和 PyTorch 2.10.0+cu128，Cosy 使用 Python 3.10.20
 ./scripts/linux/start.sh
 ~~~
 
-保持前台服务运行，在另一终端执行以下命令。每条试读都会提交一个新任务。仅安装一款模型时只运行对应示例。三文件示例的配置选择了 CosyVoice 3。
+保持前台服务运行，在另一终端执行以下命令。每条试读都会提交一个新任务。仅安装一款模型时只运行对应示例。三文件示例的配置选择了 CosyVoice 3。切换到 [Breeze](breeze.md#使用自己的参考音) 时，把配置中的 `model` 改为 `breeze-tts-2` 并核对参考音授权。
 
 ~~~bash
 ./scripts/linux/status.sh
 ./scripts/linux/demo.sh --model qwen --example reading
 ./scripts/linux/demo.sh --model cosy --example ferry
+./scripts/linux/demo.sh --model breeze --example reading
 ./scripts/linux/submit.sh \
   --config examples/upload/config.json \
   --text examples/upload/section.txt \

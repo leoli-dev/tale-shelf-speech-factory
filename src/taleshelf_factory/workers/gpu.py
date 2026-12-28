@@ -9,6 +9,9 @@ from pathlib import Path
 
 from taleshelf_factory.paths import ROOT
 from taleshelf_factory.speedlab.runtime import FFMPEG
+from taleshelf_factory.speedlab.profiles import ENGINES
+from taleshelf_factory.speedlab.breeze.plan import ContextTooLong
+from taleshelf_factory.speedlab.breeze.retries import Retakes
 from taleshelf_factory.quality.assessment import assess, rank, alternate, active_edge
 from taleshelf_factory.speedlab.checks import targets
 from taleshelf_factory.speedlab.common import atomic, digest, dump, sha, pcm_wav
@@ -64,10 +67,11 @@ class Session:
         request = json.loads((folder / "work.json").read_text("utf-8"))
         ref = folder / "reference.wav"
         transcript = request["reference_text"]
-        is_qwen = request["model"] == "qwen3-tts"
-        mode, batch = ("qwen17", 16) if is_qwen else ("guarded", 12)
+        profile = ENGINES[request["model"]]
+        is_qwen = profile.name == "qwen"
+        mode, batch = profile.mode, profile.batch
         rows = [s["row"] for s in request["spans"] if s["row"]]
-        cfg = fingerprint(ref, transcript, mode, batch)
+        cfg = fingerprint(ref, transcript, request["model"])
         warm = self.engine is not None
         if warm and self.identity != cfg:
             raise ValueError("changed voice")
@@ -92,6 +96,14 @@ class Session:
         history = [[] for _ in rows]
         passed = attempts = reused = marks = 0
         costs = []
+        retakes = Retakes(rows, batch) if profile.name == "breeze" else None
+
+        def seeded(i, attempt):
+            return dict(rows[i], seed=(rows[i]["seed"] + salt + 1009 * (attempt - 1)) % 2**32)
+
+        def candidate(i, attempt):
+            row = seeded(i, attempt)
+            return alternate(row, targets(row), attempt, is_qwen)
 
         def check():
             if (folder / "STOP").is_file():
@@ -123,7 +135,18 @@ class Session:
                 rec["reasons"].append("active_edge")
             save(i, rec)
 
+        def decode(sequences):
+            # Yield immediately, overlapping CPU verification with further GPU decoding.
+            for codes in sequences:
+                check()
+                started = time.perf_counter()
+                raw = self.engine.decode(codes)
+                costs[-1] += time.perf_counter() - started
+                yield raw
+
         def render(copies, ids):
+            if retakes is not None:
+                return decode(retakes.generate(self.engine, ids, copies, candidate, check))
             if not is_qwen:
                 return self.engine.render(copies)
 
@@ -177,27 +200,30 @@ class Session:
             if work and self.engine is None:
                 check()
                 free, busy = available()
-                if free < 8000 or busy > 50:
+                if free < profile.free_mib or busy > 50:
                     return dict(error="gpu_busy")
-                if is_qwen:
+                if profile.name == "breeze":
+                    from taleshelf_factory.speedlab.breeze.engine import Engine as Breeze
+
+                    self.engine = Breeze(ref, transcript)
+                elif is_qwen:
                     from taleshelf_factory.speedlab.qwen.batch import Qwen
 
                     self.engine = Qwen(ref, transcript, batch)
-                else:
+                elif profile.name == "cosy":
                     from taleshelf_factory.speedlab.cosyvoice.engine import Engine
 
                     self.engine = Engine(ref, transcript, batch=batch)
+                else:
+                    raise ValueError("Unknown synthesis engine")
                 self.identity = cfg
-                self.quality = Quality(workers=2)
+                self.quality = Quality(workers=profile.asr_workers)
             if work and not is_qwen:
                 self.engine.ref = str(ref)
             for group in batches(list(range(len(work))), [rows[i] for i, t in work], batch):
                 ids = [work[j] for j in group]
                 progress("synthesis_qa")
-                send = [
-                    dict(rows[i], seed=(rows[i]["seed"] + salt + 1009 * (attempt - 1)) % 2**32)
-                    for i, attempt in ids
-                ]
+                send = [seeded(i, attempt) for i, attempt in ids]
                 begin = time.perf_counter()
                 copies = [
                     alternate(row, targets(row), attempt, is_qwen)
@@ -247,6 +273,8 @@ class Session:
             gpu_render_seconds=round(sum(costs), 4),
             worker_seconds=round(time.perf_counter() - tic, 4),
         )
+        if retakes is not None:
+            result["spare"] = retakes.stats
         if pending:
             result["error"] = "quality_blocked"
             result["issues"] = [
@@ -266,6 +294,8 @@ def main():
                     result = session.process(folder, waveform_issues=waveform_issues)
             except InterruptedError:
                 result = {"error": "interrupted"}
+            except ContextTooLong:
+                result = {"error": "breeze_context_too_long"}
             except GpuMemoryLow as exc:
                 import traceback
 

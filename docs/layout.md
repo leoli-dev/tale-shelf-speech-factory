@@ -12,17 +12,17 @@ TaleShelf 仍通过 REST 提交一节文本，下载整节 MP3、时间轴和质
 |---|---|
 |api、gateway|请求校验、上传、HTTPS 转发和证书|
 |scheduler、processing|队列、检查点、进度和分段处理|
-|workers、speedlab|进程入口和两套模型的推理实现|
+|workers、speedlab|进程入口和三套模型的推理实现|
 |quality、audio|候选评估、补录选优和整节音频组装|
 |storage、client|资源存取、复用和下载验证|
 
 [scripts/windows](../scripts/windows/) 收纳全部 PowerShell 和 CMD 入口，[scripts/linux](../scripts/linux/) 收纳 Bash 入口、Linux 客户端与 systemd 模板。[tests](../tests/) 存放验证代码。[kit](../kit/) 提供独立的客户端联调工具。
 
-[setup](../setup/) 包含共享安装器、资产清单、质检与 HTTPS 依赖。两款模型的通用依赖在 [setup/common](../setup/common/)。Windows 沿用 [setup/qwen.txt](../setup/qwen.txt) 和 [setup/cosy.txt](../setup/cosy.txt)，以兼容旧版安装校验。Linux 的 CUDA 依赖锁单独放在 [setup/linux](../setup/linux/)。
+[setup](../setup/) 包含共享安装器、资产清单、质检与 HTTPS 依赖。三款模型的通用依赖在 [setup/common](../setup/common/)。Windows 沿用 [setup/qwen.txt](../setup/qwen.txt) 和 [setup/cosy.txt](../setup/cosy.txt)，以兼容旧版安装校验。可选的 Breeze 使用 [独立资产清单](../setup/breeze.assets.lock.json)和 [Windows 依赖锁](../setup/breeze.txt)。Linux 的 CUDA 依赖锁单独放在 [setup/linux](../setup/linux/)。
 
 ## 命令对照
 
-以下命令均从仓库根目录运行。首次部署见 [Windows 安装](setup.md) 和 [Linux 部署](linux.md)。可在安装和自检时选 `api`、`qwen`、`cosy` 或 `both`。默认安装两款模型。
+以下命令均从仓库根目录运行。首次部署见 [Windows 安装](setup.md) 和 [Linux 部署](linux.md)。可在安装和自检时选 `api`、`qwen`、`cosy`、`breeze` 或 `both`。默认安装 Qwen 和 Cosy。
 
 | 操作 | Windows PowerShell | Linux Bash |
 | --- | --- | --- |

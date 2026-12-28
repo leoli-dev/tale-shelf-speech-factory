@@ -1,10 +1,12 @@
 """所有受管文件均以当前源码目录为基准定位，不受调用者工作目录影响。"""
 
+import json
 import os
 from pathlib import Path
 
 from taleshelf_factory.paths import ROOT
 from taleshelf_factory.speedlab.common import sha, digest
+from taleshelf_factory.speedlab.profiles import ENGINES
 
 RUNTIME = ROOT / ".runtime"
 MODELS = ROOT / "models"
@@ -20,7 +22,14 @@ FFMPEG = (
         else "lib/python3.13/site-packages/imageio_ffmpeg/binaries/ffmpeg-linux-x86_64-v7.0.2"
     )
 )
-PROFILES = {"qwen3-tts": "qwen", "cosyvoice3": "cosy"}
+PROFILES = {model: spec.name for model, spec in ENGINES.items()}
+ASSETS = ROOT / "setup/assets.lock.json"
+BREEZE_ASSETS = ROOT / "setup/breeze.assets.lock.json"
+
+
+def asset_locks(profile):
+    # Optional assets must not invalidate the two existing install receipts.
+    return (ASSETS, BREEZE_ASSETS) if profile == "breeze" else (ASSETS,)
 
 
 def requirements(name):
@@ -34,7 +43,7 @@ def requirements(name):
 
 
 def python_exe(name):
-    if name not in ("qa", "api", "cosy", "qwen", "https"):
+    if name not in ("qa", "api", "https") and name not in PROFILES.values():
         raise ValueError("Unknown environment")
     return RUNTIME / name / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 
@@ -103,7 +112,7 @@ def worker_env():
 def receipt(profile):
     files = (
         ROOT / "uv.lock",
-        ROOT / "setup/assets.lock.json",
+        *asset_locks(profile),
         requirements("qa"),
         requirements(profile),
     )
@@ -128,7 +137,27 @@ def has_runtime(model):
                 SOURCES / "matcha/matcha/utils/audio.py",
             ]
         )
-    else:
+    elif profile == "breeze":
+        if not BREEZE_ASSETS.is_file():
+            return False
+        spec = json.loads(BREEZE_ASSETS.read_bytes())["models"]["breeze"]
+        for name, (size, _) in spec["files"].items():
+            path = MODELS / "breeze" / name
+            if not path.is_file() or path.stat().st_size != size:
+                return False
+        required.extend(
+            SOURCES / "breeze" / name
+            for name in (
+                "LICENSE",
+                "breeze_infer/runtime.py",
+                "breeze_infer/templates.py",
+                "breeze_infer/audio.py",
+                "models/breeze.py",
+                "models/cudagraph/backbone_graph.py",
+                "models/cudagraph/depth_decoder_graph.py",
+            )
+        )
+    elif profile == "qwen":
         required.append(MODELS / "qwen/model.safetensors")
     return all(path.is_file() for path in required) and (RUNTIME / f"{profile}.ready").read_text(
         "ascii"

@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 [CmdletBinding()]
 param(
-    [ValidateSet("qwen", "cosy")][string] $Model = "qwen",
+    [ValidateSet("qwen", "cosy", "breeze")][string] $Model = "qwen",
     [ValidateSet("section", "reading", "letter", "ferry")][string] $Example = "reading",
     [ValidateRange(1,65535)][int] $Port,
     [Guid] $TaskId = [Guid]::NewGuid()
@@ -19,7 +19,7 @@ $before = $env:FACTORY_TOKEN
 try {
     $env:FACTORY_TOKEN = Get-FactoryApiKey -Root $repoRoot
     $spec = Join-Path $repoRoot "examples\$Example.json"
-    $modelId = if ($Model -eq "cosy") { "cosyvoice3" } else { "qwen3-tts" }
+    $modelId = @{ cosy = "cosyvoice3"; qwen = "qwen3-tts"; breeze = "breeze-tts-2" }[$Model]
     $output = Join-Path $repoRoot "outputs\$TaskId"
     Write-Host "Submitting $Example to $modelId with task id $TaskId"
     & $python -E -s -B -X utf8 (Join-Path $repoRoot "src") receive $spec $voice $output --id $TaskId --port $Port --model $modelId

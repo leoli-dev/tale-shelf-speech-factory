@@ -25,12 +25,23 @@ def dataset():
         text = json.loads((ROOT / f"examples/{case}.json").read_bytes())["text"]
         titles[case] = f"{name} · {len(text):,} 字符"
     samples = json.loads((ROOT / "docs/benchmarks.json").read_bytes())
+    samples.extend(json.loads((ROOT / "docs/breeze-benchmarks.json").read_bytes()))
     stress = json.loads((ROOT / "docs/stress.json").read_bytes())
+    thresholds = []
+    for filename in ("thresholds.json", "breeze-thresholds.json"):
+        measurements = json.loads((ROOT / "docs" / filename).read_bytes())
+        if measurements["example_sha256"] != stress["example_sha256"]:
+            raise ValueError("Different stress inputs cannot share the threshold simulator")
+        for result in measurements["results"]:
+            units = result.pop("units") if "units" in result else [result.pop("rounds")]
+            for field in ("approved", "total"):
+                result[field] = sum(unit[-1][field] for unit in units)
+            thresholds.append(result)
     return {
         "titles": titles,
         "samples": [{k: row[k] for k in FIELDS} for row in samples],
         "stress": stress["results"],
-        "thresholds": json.loads((ROOT / "docs/thresholds.json").read_bytes())["results"],
+        "thresholds": thresholds,
     }
 
 

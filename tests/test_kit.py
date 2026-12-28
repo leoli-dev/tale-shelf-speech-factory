@@ -35,7 +35,7 @@ def replay(blocked=False):
             thread.join()
 
 
-@pytest.mark.parametrize("model", ["cosyvoice3", "qwen3-tts"])
+@pytest.mark.parametrize("model", ["cosyvoice3", "qwen3-tts", "breeze-tts-2"])
 def test_demo(tmp_path, model):
     with replay() as c:
         tid = str(uuid4())

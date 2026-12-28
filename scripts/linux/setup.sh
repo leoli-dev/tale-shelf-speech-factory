@@ -14,7 +14,7 @@ while (($#)); do
         --offline) offline=1 ;;
         --check-only) check=1; offline=1 ;;
         -h|--help)
-            echo "用法  setup.sh [--profile both|qwen|cosy|api] [--offline] [--check-only]"
+            echo "用法  setup.sh [--profile both|qwen|cosy|breeze|api] [--offline] [--check-only]"
             exit 0 ;;
         *) fail "不支持的安装参数 $1，请查看 --help。" ;;
     esac

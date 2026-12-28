@@ -15,7 +15,7 @@ from taleshelf_factory.scheduler import checkpoints
 from taleshelf_factory.quality import selection
 import shutil
 import errno
-from taleshelf_factory.speedlab.runtime import python_exe, worker_env
+from taleshelf_factory.speedlab.runtime import PROFILES, python_exe, worker_env
 from taleshelf_factory.storage.store import Problem
 from taleshelf_factory.storage.reuse import retain
 from taleshelf_factory.quality import repair
@@ -59,7 +59,7 @@ class Process:
         key = (work["model"], work["reference_sha256"], work["reference_text"])
         if not self.proc or self.proc.poll() is not None or key != self.key:
             self.close()
-            py = python_exe("qwen" if key[0] == "qwen3-tts" else "cosy")
+            py = python_exe(PROFILES[key[0]])
             env = worker_env()
             self.proc = subprocess.Popen(
                 [str(py), "-E", "-s", "-B", "-u", "-X", "utf8", str(ROOT / "src"), "gpu"],
@@ -239,8 +239,8 @@ class Scheduler:
             if result.get("exception") == "GpuMemoryLow":
                 self.record(tid, "gpu_wait", "gpu_busy", diagnostics.result_diagnostic(result))
             self.store.retry(tid, "waiting_gpu", 15000)
-        elif reason == "engine_changed":
-            self.store.fail(tid, "engine_changed")
+        elif reason in ("engine_changed", "breeze_context_too_long"):
+            self.store.fail(tid, reason)
         else:
             diagnostic = result.get("diagnostic") or diagnostics.result_diagnostic(result)
             logging.error(

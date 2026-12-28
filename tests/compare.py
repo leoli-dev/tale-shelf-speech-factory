@@ -11,10 +11,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from taleshelf_factory.speedlab.common import sha
+from taleshelf_factory.speedlab.profiles import ENGINES
 from taleshelf_factory.speedlab.runtime import FFMPEG
 
 CASES = ("reading", "letter", "ferry")
-MODELS = ("qwen3-tts", "cosyvoice3")
 
 
 def decoded(path):
@@ -50,7 +50,7 @@ def decoded(path):
 def compare(folder, baseline=None):
     entries = json.loads((folder / "live.json").read_bytes())
     for item in entries:
-        if item["case"] not in CASES or item["model"] not in MODELS:
+        if item["case"] not in CASES or item["model"] not in ENGINES:
             continue
         label = item["model"] + "-" + item["case"]
         if item["status"] != "succeeded":

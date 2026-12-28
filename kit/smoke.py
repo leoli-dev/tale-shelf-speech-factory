@@ -124,5 +124,6 @@ def check(model, blocked, *, with_warnings=False):
 if __name__ == "__main__":
     check("cosyvoice3", False)
     check("qwen3-tts", False)
+    check("breeze-tts-2", False)
     check("cosyvoice3", True)
     check("qwen3-tts", False, with_warnings=True)

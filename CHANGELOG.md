@@ -4,6 +4,8 @@
 
 ## 当前代码
 
+- 新增可选的 [Breeze TTS 2](docs/breeze.md) 参考音克隆引擎。安装、自检和试读选 `breeze`，API 使用 `breeze-tts-2`。`both` 仍只安装 Qwen 和 Cosy。现有客户端启用前请同步请求与质检报告的模型枚举，并核对[模型和输出许可](THIRD_PARTY.md)。
+- Breeze 按输入预算选择 4–32 行 CUDA 图，用批次空位预先计算补录编码，解码后逐段送审。每批以 256 个区间为目标，沿用每批局部修复和整节放行规则。新增 [Breeze 多批实测与常驻服务验收](docs/breeze.md#本机验证)及[离线交互报告](docs/report.html)中的第三款模型。
 - 原创程序与文档采用 [MITNC-1.0](LICENSE)。项目元数据、接口描述与分发声明保持一致。[模型和媒体](THIRD_PARTY.md)另有条款。
 - 支持 [Linux x86-64](docs/linux.md) 的独立 CUDA 依赖、受限 HTTPS 入口和 systemd 服务。[Windows 脚本](scripts/windows/)集中放在一个目录，更新旧快捷方式和计划任务后再启动。两端的任务接口相同。
 - 新的临时任务目录继承数据目录权限，提前结束或取消时一并清理。启动脚本读取 `.env` 中的网络配置，Windows 支持预览网关和防火墙变更。

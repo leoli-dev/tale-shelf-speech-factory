@@ -8,14 +8,15 @@ from pathlib import Path
 
 from taleshelf_factory.paths import ROOT
 from taleshelf_factory.speedlab.common import digest, dump, sha
-from taleshelf_factory.speedlab.runtime import MODELS, requirements
+from taleshelf_factory.speedlab.profiles import ENGINES
+from taleshelf_factory.speedlab.runtime import MODELS, SOURCES, asset_locks, requirements
 
 
-def fingerprint(ref, transcript, mode, batch):
-    profile = "qwen" if mode == "qwen17" else "cosy"
-    locked = ROOT / "setup/assets.lock.json"
+def fingerprint(ref, transcript, model):
+    profile, mode, batch, *_ = ENGINES[model]
+    locked = asset_locks(profile)
     tracked = [
-        locked,
+        *locked,
         requirements(profile),
         requirements("qa"),
         ROOT / "uv.lock",
@@ -26,8 +27,12 @@ def fingerprint(ref, transcript, mode, batch):
             in {"speedlab", "workers", "processing", "quality"}
         ),
     ]
+    if profile == "breeze":
+        tracked.extend(sorted((SOURCES / "breeze").rglob("*.py")))
     code = sha(dump([(p.relative_to(ROOT).as_posix(), digest(p)) for p in tracked]).encode())
-    files = json.loads(locked.read_bytes())["models"]
+    files = {}
+    for manifest in locked:
+        files.update(json.loads(manifest.read_bytes())["models"])
     assets = []
     for name in ("tones", "asr", profile):
         for key, (size, _) in files[name]["files"].items():

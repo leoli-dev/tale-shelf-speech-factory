@@ -899,7 +899,8 @@
           "model": {
             "enum": [
               "cosyvoice3",
-              "qwen3-tts"
+              "qwen3-tts",
+              "breeze-tts-2"
             ],
             "title": "合成模型",
             "type": "string"
@@ -974,7 +975,8 @@
           "model": {
             "enum": [
               "cosyvoice3",
-              "qwen3-tts"
+              "qwen3-tts",
+              "breeze-tts-2"
             ],
             "title": "合成模型",
             "type": "string"
@@ -1441,7 +1443,8 @@
           "model": {
             "enum": [
               "cosyvoice3",
-              "qwen3-tts"
+              "qwen3-tts",
+              "breeze-tts-2"
             ],
             "title": "合成模型",
             "type": "string"

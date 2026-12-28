@@ -12,6 +12,9 @@ from taleshelf_factory.speedlab.common import digest
 
 UNIT_CHARS = 12_000
 UNIT_SPANS = 512
+# Keep a Breeze checkpoint within one sorting window (8 x 32). Dense texts
+# then get independent repair rounds under the same 32-issue limit per unit.
+BREEZE_UNIT_SPANS = 256
 
 
 def split_at(group, text, explicit):
@@ -36,18 +39,19 @@ def groups(spec, unit_chars=UNIT_CHARS, *, check=None):
     if unit_chars < 1:
         raise ValueError("unit_chars must be positive")
     explicit = {item.end_char for item in spec.breaks}
+    span_limit = BREEZE_UNIT_SPANS if spec.model == "breeze-tts-2" else UNIT_SPANS
     group = []
     has_voice = False
     for span in iter_spans(spec):
         if check:
             check()
-        if not span["row"] and group and not group[-1]["row"] and len(group) >= UNIT_SPANS:
+        if not span["row"] and group and not group[-1]["row"] and len(group) >= span_limit:
             group[-1]["end_char"] = span["end_char"]
             continue
         if (
             span["row"]
             and has_voice
-            and (span["end_char"] - group[0]["start_char"] > unit_chars or len(group) >= UNIT_SPANS)
+            and (span["end_char"] - group[0]["start_char"] > unit_chars or len(group) >= span_limit)
         ):
             cut = split_at(group, spec.text, explicit)
             if not any(s["row"] for s in group[:cut]):

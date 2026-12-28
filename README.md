@@ -8,6 +8,7 @@
 
 <p align="center">
   <a href="#先读一段">快速开始</a>　·　
+  <a href="docs/breeze.md">Breeze TTS 2</a>　·　
   <a href="#接入听书架">接入听书架</a>　·　
   <a href="docs/api.md">接口示例</a>　·　
   <a href="docs/benchmarks.md">性能记录</a>　·　
@@ -27,7 +28,7 @@
 | 环节 | 服务做的事 |
 | --- | --- |
 | 读稿 | 支持中文夹英文、数字和缩写。可指定特殊读法、停顿、断词和语速。 |
-| 合成 | 选择 Qwen3-TTS 1.7B Base 或 CosyVoice 3 0.5B，按朗读边界切分，在一张显卡上分批处理。 |
+| 合成 | 选择 Qwen3-TTS 1.7B Base、CosyVoice 3 0.5B 或可选的 [Breeze TTS 2](docs/breeze.md)，按朗读边界切分，在一张显卡上分批处理。 |
 | 质检 | 用 SenseVoice 比对转写结果，用本地 HanziFlow 核对指定读音。可疑片段单独补录，保留候选和选取证据。 |
 | 交付 | 生成 `section.mp3`（24 kHz、96 kbps、单声道）、`timeline.json`（原文码点与毫秒范围）、`quality.json`（警告位置和补录记录）。 |
 
@@ -35,7 +36,9 @@
 
 ## 先读一段
 
-真实合成需要 Windows x64 或 Linux x86-64、支持 CUDA 12.8 的 NVIDIA 显卡和匹配的驱动。初次加载要求至少 8,000 MiB 空闲显存，实际峰值会更高。双模型建议为 Windows 预留至少 50 GB、Linux 预留至少 60 GB，成品另计。请先核对[模型、运行库和示例录音的许可](THIRD_PARTY.md)。
+真实合成需要 Windows x64 或 Linux x86-64、支持 CUDA 12.8 的 NVIDIA 显卡和匹配的驱动。首次加载时 Qwen 和 Cosy 需要至少 8,000 MiB 空闲显存，Breeze 需要原生 BF16 支持和 10,400 MiB 空闲显存。安装 Qwen 和 Cosy 建议为 Windows 预留至少 50 GB、Linux 预留至少 60 GB。Breeze 的模型文件另占约 7.68 GB，运行环境、缓存和成品另计。请先核对[模型、运行库和示例录音的许可](THIRD_PARTY.md)。
+
+**使用 Breeze TTS 2** 时，按[安装与试读](docs/breeze.md#安装与试读)把下方安装、自检和试读命令中的 `qwen` 换成 `breeze`。客户端提交 `"model": "breeze-tts-2"`。已有常驻服务须[停服更新并重启](docs/layout.md#已部署实例升级)。默认的 `both` 保留原有的 Qwen 和 Cosy 组合。
 
 **只想试协议？** 用 Python 3.10 或更高版本，在仓库根目录运行 `python3 -B kit/smoke.py`。它会临时启动本机回放服务，用静音样例验证成功、质检拦截和带警告交付，不用下载权重。见[离线联调包](kit/README.md)。
 
@@ -83,12 +86,15 @@ Set-Location tale-shelf-speech-factory
 | 安装配置 | 适合的场景 |
 | --- | --- |
 | `qwen` / `cosy` | 单款模型和完整质检。换用 CosyVoice 3 时，把安装、自检和试读命令中的 `qwen` 都换成 `cosy`。 |
-| `both`（默认） | 安装两款模型，可对同一篇[《渡口》](examples/ferry.json)分别试读。 |
+| `breeze` | [Breeze TTS 2 本机克隆](docs/breeze.md)，最多 32 段并行。使用 `breeze-tts-2` 提交。权重和自托管输出受研究与非商业许可约束。 |
+| `both`（默认） | 安装 Qwen 和 Cosy，可对同一篇[《渡口》](examples/ferry.json)分别试读。 |
 | `api` | 只装 API、FFmpeg、客户端与开发工具。用于验证接口和测试，无法执行真实合成。 |
 
 首次安装需要联网。脚本在项目内准备固定版本的 uv、Python、FFmpeg 和所选依赖。两种系统请分别安装，避免共享 `.runtime/` 和活动队列。常驻运行可参考 [Linux 系统服务](docs/linux.md#systemd)或 [Windows 启动器和开机任务](docs/setup.md#桌面与开机启动)。
 
 ## 接入听书架
+
+本仓库的 API 和命令行可选 Breeze。已有听书架客户端还需支持 `breeze-tts-2` 这个模型 ID 才能显示入口。
 
 1. 确认刚才的试读已成功。API 默认只监听 `127.0.0.1:8786`。听书架从容器访问时，按 [Linux HTTPS](docs/linux.md#https) 或 [Windows HTTPS](docs/https.md) 启用受限的 8787 入口，只允许可信后端访问。
 2. 将 `data/.secrets/https/client-ca.crt` 公共证书交给听书架的 API 和后台任务进程。服务密钥默认在 `data/.secrets/service.key`，也可以用 `FACTORY_TOKEN` 注入。通过独立安全渠道配置密钥，切勿复制整个凭据目录。
@@ -100,7 +106,7 @@ Set-Location tale-shelf-speech-factory
 
 ![听书架中语音工厂的连接状态和两款模型的授权开关](docs/images/connection.webp)
 
-连接测试只检查网络和鉴权。听书架内置两款模型的目录，请只开放已在工厂端装好并完成试读的模型。
+连接测试只检查网络和鉴权。截图中的客户端列出 Qwen 和 Cosy。请只开放客户端能够识别、工厂端已经装好并完成试读的模型。
 
 </details>
 
@@ -119,19 +125,21 @@ Set-Location tale-shelf-speech-factory
 
 ## 等多久，哪些段落值得重听
 
-![离线报告展示两款模型预热后合成《渡口》的等待时间和音频时长](docs/images/report.webp)
+![离线报告展示三款模型预热后合成《渡口》的等待时间和音频时长](docs/images/report.webp)
 
-[历史样例](docs/benchmarks.md)使用同一篇 1,998 字符的《渡口》、同一段公开参考音和 1.0 语速。预热后每款模型各测一次，从提交到成品可下载，包含质检、补录和编码。首轮加载、硬件、文本和重试都会影响耗时。请用自己的显卡和书稿复测。
+截图中的 [Qwen 和 Cosy 历史样例](docs/benchmarks.md)使用同一篇 1,998 字符的《渡口》、同一段公开参考音和 1.0 语速。预热后每款模型各测一次，从提交到成品可下载，包含质检、补录和编码。
+
+[Breeze TTS 2 独立实测](docs/breeze.md#本机验证)使用 RTX 5070 12 GB 和 6.16 秒的合成参考音。预热后，《渡口》用时 **61.055 秒**，生成 **9 分 12 秒**的音频，58 段全部通过。参考音和成品时长不同，请结合自己的书稿与显卡复测。
 
 ### 质检怎么判
 
 每段每轮最多生成 5 个候选。每批剩余 1–32 段未通过时，可再做两轮局部补录。只要每一段都有可用录音，就按未通过片段占全节有效字数的比例判断。**默认上限 10%，恰好 10% 仍会交付，并附警告。** 若某段完全没有可用录音，服务会返回 `audio_unavailable`。
 
-![同一份难句样本把阈值调至百分之一时，两款模型分别显示超限和带警告交付](docs/images/thresholds.webp)
+![难句稿的上限调至 1% 时，Qwen 和 Breeze 超限，Cosy 带警告交付](docs/images/thresholds.webp)
 
-上图把离线报告的阈值调到了 1%。在这份 9,927 字的重复难句里，两个模型分别有 135 字和 90 字落入待复核片段。**这是片段覆盖的字数，不能直接当成读错的字数。** 在 `config.json` 设置 `"max_failed_char_percent": 1` 可以覆盖单个任务的阈值。设为 0 要求全部通过。
+上图把离线报告的上限调到了 1%。在同一份 9,927 个有效字的难句稿中，Qwen、Cosy 和 Breeze 分别有 135、90 和 107 字落入待复核片段。**这是片段覆盖的字数，不能直接当成读错的字数。** 在 `config.json` 设置 `"max_failed_char_percent": 1` 可以覆盖单个任务的阈值。设为 0 要求全部通过。
 
-下载仓库后在浏览器打开 [docs/report.html](docs/report.html)，可切换试读稿、查看长文结果、调整阈值。报告在本地运行，不会修改服务配置。[质检计数和警告定位](docs/quality.md) · [报告数据](docs/thresholds.json)
+下载仓库后在浏览器打开 [docs/report.html](docs/report.html)，可切换三篇试读稿，用三款模型的实测结果模拟放行上限。报告在本地运行，不会修改服务配置。[警告定位](docs/quality.md) · [Qwen 和 Cosy 数据](docs/thresholds.json) · [Breeze 数据](docs/breeze-thresholds.json)
 
 ## 开发与许可
 

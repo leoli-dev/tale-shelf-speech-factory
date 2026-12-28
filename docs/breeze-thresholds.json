@@ -1,0 +1,69 @@
+{
+  "example_sha256": "18d7b082551761c1915ee5f13b7ae7fb6996f4a2f0b1b29de190c0168cc47bed",
+  "results": [
+    {
+      "model": "breeze-tts-2",
+      "elapsed_seconds": 440.671,
+      "status": "succeeded",
+      "duration_ms": 3220035,
+      "units": [
+        [
+          {
+            "total": 256,
+            "approved": 237,
+            "reused": 0,
+            "new_takes": 468
+          },
+          {
+            "total": 273,
+            "approved": 265,
+            "reused": 237,
+            "new_takes": 87
+          },
+          {
+            "total": 273,
+            "approved": 268,
+            "reused": 265,
+            "new_takes": 40
+          }
+        ],
+        [
+          {
+            "total": 232,
+            "approved": 212,
+            "reused": 0,
+            "new_takes": 435
+          },
+          {
+            "total": 243,
+            "approved": 232,
+            "reused": 212,
+            "new_takes": 107
+          },
+          {
+            "total": 243,
+            "approved": 237,
+            "reused": 232,
+            "new_takes": 48
+          }
+        ]
+      ],
+      "total_takes": 1185,
+      "blocked": 0,
+      "warning_segments": 11,
+      "quality": {
+        "failed_char_percent": 1.0778684396091467,
+        "failed_chars": 107,
+        "failed_segments": 11,
+        "max_failed_char_percent": 10.0,
+        "total_chars": 9927
+      },
+      "reasons": {
+        "active_edge": 5,
+        "tone_mismatch": 1,
+        "tone_unaligned": 5
+      },
+      "distinct_rejected_phrases": 4
+    }
+  ]
+}

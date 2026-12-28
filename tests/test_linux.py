@@ -164,6 +164,7 @@ def test_clients_upload_and_verify_from_other_directory(checkout, monkeypatch):
         (checkout / ".env").write_text(f"TSF_API_PORT={client.base_url.port}\n")
         for command, options, model in (
             ("demo", ["--model", "qwen", "--example", "section"], "qwen3-tts"),
+            ("demo", ["--model", "breeze", "--example", "section"], "breeze-tts-2"),
             (
                 "submit",
                 [

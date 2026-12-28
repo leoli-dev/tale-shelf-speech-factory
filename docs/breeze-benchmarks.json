@@ -1,0 +1,47 @@
+[
+  {
+    "model": "breeze-tts-2",
+    "case": "reading",
+    "elapsed_seconds": 5.606,
+    "duration_ms": 10680,
+    "attempts": 4,
+    "approved": 3,
+    "warning_segments": 0,
+    "explicit_marks": 2,
+    "unaligned_unmarked": 0,
+    "decoded_pcm_sha256": "9808cd5ebd37baef75e2d6990e85843f8287e9a6f05ea3cfddfcc5ef7ca10054",
+    "chunks_sha256": "52298c2459850abed0bded8dbded781fa6a7ca4927177850526ad80bfe31786f",
+    "baseline_pcm_equal": true,
+    "baseline_chunks_equal": true
+  },
+  {
+    "model": "breeze-tts-2",
+    "case": "letter",
+    "elapsed_seconds": 28.654,
+    "duration_ms": 192340,
+    "attempts": 72,
+    "approved": 44,
+    "warning_segments": 0,
+    "explicit_marks": 1,
+    "unaligned_unmarked": 16,
+    "decoded_pcm_sha256": "569a13e909536c21d6bbdc76d1d36ce0738424a2c63a0a25c81461d39d14ea9c",
+    "chunks_sha256": "bf430e11218166d13148c655a7df3dafe81e04625a481bc0852d151c62ee3c61",
+    "baseline_pcm_equal": true,
+    "baseline_chunks_equal": true
+  },
+  {
+    "model": "breeze-tts-2",
+    "case": "ferry",
+    "elapsed_seconds": 61.055,
+    "duration_ms": 552040,
+    "attempts": 98,
+    "approved": 58,
+    "warning_segments": 0,
+    "explicit_marks": 3,
+    "unaligned_unmarked": 35,
+    "decoded_pcm_sha256": "84c24b99cbeb01ccf66cfba7b86f9c1d18d37b772b98acdbc16107bcc5512ae5",
+    "chunks_sha256": "fee098a70059af897989d4084267423b6174c386770c31d20d757e2fc43c677e",
+    "baseline_pcm_equal": true,
+    "baseline_chunks_equal": true
+  }
+]

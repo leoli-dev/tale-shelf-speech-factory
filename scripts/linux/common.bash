@@ -33,7 +33,7 @@ configure_uv() {
 
 parse_profile() {
     case "$1" in
-        api|qwen|cosy|both) printf '%s\n' "$1" ;;
-        *) fail "Expected --profile api|qwen|cosy|both." ;;
+        api|qwen|cosy|breeze|both) printf '%s\n' "$1" ;;
+        *) fail "Expected --profile api|qwen|cosy|breeze|both." ;;
     esac
 }

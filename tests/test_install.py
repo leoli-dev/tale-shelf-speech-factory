@@ -49,7 +49,7 @@ def test_pinned_runtime():
     assert Path(sys.prefix).resolve() == ROOT / ".runtime/api"
     with pytest.raises(ValueError):
         runtime.python_exe("../outside")
-    for name in ("qwen", "cosy", "qa", "api"):
+    for name in ("qwen", "cosy", "breeze", "qa", "api"):
         assert runtime.python_exe(name).is_relative_to(ROOT / ".runtime")
     assert runtime.python_exe("api").samefile(sys.executable)
     assert runtime.UV.is_file()
@@ -58,7 +58,7 @@ def test_pinned_runtime():
         runtime.requirements("../outside")
 
 
-@pytest.mark.parametrize("profile,tag", [("qwen", "cp311"), ("cosy", "cp310")])
+@pytest.mark.parametrize("profile,tag", [("qwen", "cp311"), ("cosy", "cp310"), ("breeze", "cp311")])
 def test_cuda_locks_match_target(profile, tag):
     for platform, abi in (("linux", "manylinux_2_28_x86_64"), ("windows", "win_amd64")):
         directory = ROOT / "setup/linux" if platform == "linux" else ROOT / "setup"
@@ -125,10 +125,13 @@ def test_sanitized_launch(monkeypatch):
 def test_model_and_source_manifest():
     assert set(assets.LOCK["models"]) == {"asr", "tones", "qwen", "cosy"}
     assert set(assets.LOCK["sources"]) == {"cosyvoice", "matcha"}
-    for item in [*assets.LOCK["models"].values(), *assets.LOCK["sources"].values()]:
+    assert set(assets.BREEZE["models"]) == set(assets.BREEZE["sources"]) == {"breeze"}
+    models = assets.LOCK["models"] | assets.BREEZE["models"]
+    sources = assets.LOCK["sources"] | assets.BREEZE["sources"]
+    for item in [*models.values(), *sources.values()]:
         assert re.fullmatch("[0-9a-f]{40}", item["revision"])
         assert re.fullmatch(r"[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+", item["repo"])
-    for model in assets.LOCK["models"].values():
+    for model in models.values():
         for file, (size, digest) in model["files"].items():
             path = PurePosixPath(file)
             assert not path.is_absolute() and ".." not in path.parts and "\\" not in file
@@ -137,6 +140,9 @@ def test_model_and_source_manifest():
     assert assets.selected("both") == ("qwen", "cosy")
     assert assets.selected("qwen") == ("qwen",)
     assert assets.selected("cosy") == ("cosy",)
+    assert assets.selected("breeze") == ("breeze",)
+    with pytest.raises(ValueError):
+        assets.selected("unknown")
 
 
 def test_offline_integrity_and_no_contact(tmp_path, monkeypatch):

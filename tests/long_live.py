@@ -9,6 +9,7 @@ import uuid
 
 from live import ROOT, TimedProcess, demo, get, local, poll, submit, submit_files, verify
 from taleshelf_factory.client.receiver import fetch
+from taleshelf_factory.speedlab.profiles import ENGINES
 
 
 class Observed(TimedProcess):
@@ -78,7 +79,7 @@ def run(out, model, restart):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
-    parser.add_argument("model", choices=("qwen3-tts", "cosyvoice3"))
+    parser.add_argument("model", choices=tuple(ENGINES))
     parser.add_argument("--restart", action="store_true")
     args = parser.parse_args()
     run(args.out.resolve(), args.model, args.restart)

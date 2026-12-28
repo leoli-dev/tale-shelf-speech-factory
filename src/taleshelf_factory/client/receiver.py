@@ -14,6 +14,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import httpx
 from taleshelf_factory.api.schemas import QualityReport, Timeline, check_pair, as_reader_map
+from taleshelf_factory.speedlab.profiles import ENGINES
 
 FILES = {"timeline": "timeline.json", "quality": "quality.json", "audio": "section.mp3"}
 
@@ -115,7 +116,7 @@ def main(argv=None):
     ap.add_argument("destination", type=Path)
     ap.add_argument("--id", required=True, type=uuid.UUID, help="固定的 UUIDv4，中断重试时请沿用")
     ap.add_argument("--port", type=int, default=network()["api_port"])
-    ap.add_argument("--model", choices=("cosyvoice3", "qwen3-tts"))
+    ap.add_argument("--model", choices=tuple(ENGINES))
     args = ap.parse_args(argv)
     if not 1 <= args.port <= 65535:
         ap.error("--port must be between 1 and 65535")

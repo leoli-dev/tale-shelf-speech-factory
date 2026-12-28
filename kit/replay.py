@@ -19,7 +19,7 @@ import contextlib
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = json.loads((ROOT / "examples/reading.json").read_bytes())
-MODELS = ("cosyvoice3", "qwen3-tts")
+MODELS = ("cosyvoice3", "qwen3-tts", "breeze-tts-2")
 FILES = {"timeline": "timeline.json", "quality": "quality.json", "audio": "section.mp3"}
 
 

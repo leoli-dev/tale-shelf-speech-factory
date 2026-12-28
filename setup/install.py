@@ -21,7 +21,7 @@ from taleshelf_factory.speedlab.runtime import (
     requirements,
 )
 
-VERSIONS = {"api": "3.13.13", "qa": "3.11.15", "qwen": "3.11.15", "cosy": "3.10.20"}
+VERSIONS = {"api": "3.13.13", "qa": "3.11.15", "qwen": "3.11.15", "cosy": "3.10.20", "breeze": "3.11.15"}
 
 
 def call(*args, **kwargs):
@@ -83,7 +83,7 @@ def validate_media(check_only):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profile", choices=("api", "qwen", "cosy", "both"), default="both")
+    parser.add_argument("--profile", choices=("api", "qwen", "cosy", "breeze", "both"), default="both")
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--check-only", action="store_true")
     opts = parser.parse_args()
@@ -102,6 +102,12 @@ def main():
         print("Verified the API, local FFmpeg and developer tools. No synthesis profiles requested.")
         return
     profiles = selected(opts.profile)
+    if "breeze" in profiles:
+        print(
+            "Breeze TTS 2: research and non-commercial license. See models/breeze/LICENSE. "
+            "Commercial or service use requires separate written permission.",
+            flush=True,
+        )
     for name in ("qa", *profiles):
         if not opts.check_only:
             sync(name)

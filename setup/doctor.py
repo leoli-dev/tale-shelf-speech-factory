@@ -7,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "setup")]
 from taleshelf_factory.speedlab.runtime import FFMPEG, RUNTIME, has_runtime, python_exe, worker_env
+from taleshelf_factory.speedlab.profiles import ENGINES
 from assets import selected
 
 
@@ -46,8 +47,9 @@ def probe(name):
         device = torch.cuda.get_device_properties(0)
         free, busy = available()
         print(f"{name}: {device.name}, torch {torch.__version__}, {free} MiB free, {busy}% busy")
-        if free < 8000 or busy > 50:
-            print("  The scheduler waits for at least 8000 MiB free and <= 50% GPU load.")
+        profile = next(p for p in ENGINES.values() if p.name == name)
+        if free < profile.free_mib or busy > 50:
+            print(f"  The scheduler waits for at least {profile.free_mib} MiB free and <= 50% GPU load.")
         if name == "qwen":
             from faster_qwen3_tts import FasterQwen3TTS
             from taleshelf_factory.speedlab.qwen.batch import Qwen
@@ -58,7 +60,17 @@ def probe(name):
                 or not Qwen.render
             ):
                 raise RuntimeError("Qwen profile is incomplete")
-        else:
+        elif name == "breeze":
+            from taleshelf_factory.speedlab.breeze.engine import Engine as Breeze
+            from qwen_tts import Qwen3TTSTokenizer
+
+            if not has_runtime("breeze-tts-2") or not Qwen3TTSTokenizer or not Breeze.generate:
+                raise RuntimeError("Breeze TTS 2 profile is incomplete")
+            if not torch.cuda.is_bf16_supported(including_emulation=False):
+                raise RuntimeError("Breeze TTS 2 needs native BF16 support")
+            if device.total_memory < profile.free_mib * 2**20:
+                raise RuntimeError("Breeze TTS 2 needs a larger GPU (12 GiB recommended)")
+        elif name == "cosy":
             from taleshelf_factory.speedlab.cosyvoice.loader import inference_recipe
             from taleshelf_factory.speedlab.cosyvoice.engine import Engine
             from matcha.models.components.flow_matching import BASECFM

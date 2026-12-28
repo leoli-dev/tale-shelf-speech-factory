@@ -58,7 +58,7 @@ HTTPS 注册脚本沿用 API 任务的解释器。已有的 API 和 HTTPS 任务
 
 ### 模型何时占用内存
 
-空队列启动时只保留 API、队列和调度器。重启后若有待处理任务，调度器会自动恢复工作。每次只加载任务选定的 CosyVoice 3 或 Qwen3-TTS，质检使用仓库内的 SenseVoice 和 HanziFlow。FFmpeg 在变速或编码时运行。
+空队列启动时只保留 API、队列和调度器。重启后若有待处理任务，调度器会自动恢复工作。每次只加载任务选定的 CosyVoice 3、Qwen3-TTS 或 Breeze TTS 2，质检使用仓库内的 SenseVoice 和 HanziFlow。FFmpeg 在变速或编码时运行。
 
 相同模型、参考音文件内容和参考文本可以复用已加载的进程。任一项改变时先关闭旧进程。推理进程空闲超过 75 秒后由调度器回收，API 继续在线。首次加载前若显存余量或 GPU 负载不符合条件，任务显示 `waiting_gpu` 并在约 15 秒后重试。
 
@@ -69,7 +69,8 @@ HTTPS 注册脚本沿用 API 任务的解释器。已有的 API 和 HTTPS 任务
 | `api` | Python 3.13.13、API、FFmpeg、客户端、测试工具 | 开发和无 GPU 校验 |
 | `qwen` | api、Python 3.11.15、SenseVoice、HanziFlow、PyTorch 2.10.0+cu128、Qwen3-TTS 1.7B Base | 优先吞吐 |
 | `cosy` | api、3.11.15 质检、3.10.20 推理、HanziFlow、PyTorch 2.7.0+cu128、CosyVoice 3、Matcha | CosyVoice 3 音色与注音 |
-| `both` | 以上全部，共用质检模型 | 默认安装 |
+| `breeze` | api、Python 3.11.15、PyTorch 2.9.1+cu128、Breeze TTS 2 与完整质检 | [参考音克隆和使用范围](breeze.md) |
+| `both` | Qwen 和 Cosy，共用质检模型 | 默认安装 |
 
 每次运行只处理请求的配置。安装 `qwen` 后可以运行 `.\scripts\windows\setup.ps1 -Profile cosy` 增加另一款引擎。单模型用户运行检查时也要传同样的 `-Profile`。更新公共依赖锁时对全部已安装配置重新执行安装。
 
@@ -112,7 +113,7 @@ HTTPS 注册脚本沿用 API 任务的解释器。已有的 API 和 HTTPS 任务
 
 整包包括全部部件和 HTTP 表单边界。增大某个部件的限额时，检查整包限额、反向代理的请求体限制和超时。保留 `Content-Length`，不要改成 chunked 传输。参考录音始终须满足 3–30 秒以及[声道与采样格式](api.md)要求。服务器先检查整节并写入计划，再返回 `202`。长文可为提交预留几分钟，超时用同一个 ID 查询或重发。
 
-`-UnitChars` 是内部保存进度的目标大小，默认 12,000 个 Unicode 码点，可设 256 到 50,000。另有约 512 个区间的批次目标。服务按可用断句边界调整。这个参数不会限制整节长度，也不会改变已受理任务的分组。通常无需修改。GPU 的单次推理并发度由引擎单独控制。
+`-UnitChars` 是内部保存进度的目标大小，默认 12,000 个 Unicode 码点，可设 256 到 50,000。Qwen 和 Cosy 的批次目标为 512 个区间，Breeze 为 256 个。服务按可用断句边界调整。这个参数不会限制整节长度，也不会改变已受理任务的分组。通常无需修改。GPU 的单次推理并发度由引擎单独控制。
 
 每小时单声道 24 kHz PCM16 约 172.8 MB，96 kbps MP3 约 43.2 MB（十进制）。编码时两者同时存在。另需空间保存重试、计划、JSON、待下载成品和可能保留一天的补录素材。优先使用支持硬链接和大文件的 NTFS 工作盘。多批任务受理时和开始新批次前检查至少 2 GiB 剩余空间，这个检查无法为整本书预留容量。对超长文本先估算用量，下载校验并持久入库后再 DELETE。详见[长文验证](long-text.md)。
 
@@ -126,6 +127,7 @@ HTTPS 注册脚本沿用 API 任务的解释器。已有的 API 和 HTTPS 任务
   qa/              CPU 转写
   qwen/            Qwen3-TTS GPU 环境
   cosy/            CosyVoice 3 GPU 环境
+  breeze/          可选的 Breeze TTS 2 GPU 环境
   cache/           下载、Python 包、模型库与图形缓存
   sample-pcm16.wav 公开测试样音的 PCM16 转换
 models/            语音模型、质检模型及测试用 WAV
@@ -145,8 +147,8 @@ outputs/           示例客户端持久保存的下载副本
 | 下载中断或超时 | 在同一位置重跑同一安装命令。模型使用 `.partial` 续传，最终要核对长度和 SHA-256。检查代理是否改写 Range 请求 |
 | 哈希持续不匹配 | 停止使用该文件。对照 [assets.lock.json](../setup/assets.lock.json) 与官方来源。未经审查不要改哈希。若安装器报告第三方目录有本地修改，先保存并移走该子目录再重装 |
 | 安装后返回 `503 model_not_installed` | 检查 `-Profile` 与请求。重新运行该配置的安装和 `scripts/windows/doctor.ps1`。API-only 配置不会安排推理 |
-| GPU 一直等待 | 运行 `nvidia-smi`。首次加载需连续三次采样有至少 8000 MiB 空闲显存且使用率不超过 50%。这是启动门槛，峰值还取决于语音和正文。关闭其他高显存程序后再试 |
-| 首次导入慢 | 两个模型使用不同进程环境。切换模型或参考音会重新加载。首次生成还会建立 GPU 图与本机缓存 |
+| GPU 一直等待 | 运行 `nvidia-smi`。首次加载前连续三次采样，Qwen 和 Cosy 至少空闲 8,000 MiB，Breeze 至少空闲 10,400 MiB，使用率均需不超过 50%。这是启动门槛，峰值还取决于语音和正文。关闭其他高显存程序后再试 |
+| 首次导入慢 | 各模型使用独立的进程环境。切换模型或参考音会重新加载。首次生成还会建立 GPU 图与本机缓存 |
 | 找不到 DLL | 确认 64 位 Windows、受支持的 NVIDIA 驱动及 Microsoft Visual C++ x64 运行库。检查安全软件隔离记录，勿从不明来源下载 DLL |
 | 提交返回 413 | 核对错误码指向的部件、整包与代理上限。大段原文使用单独的 TXT 文件 |
 | `storage_low` 或 507 | 检查系统临时目录和工作盘空间。已受理任务的磁盘不足会通过任务错误返回 |

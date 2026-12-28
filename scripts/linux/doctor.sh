@@ -8,7 +8,7 @@ while (($#)); do
     case "$1" in
         --profile) profile=$(parse_profile "${2:-}"); shift ;;
         --profile=*) profile=$(parse_profile "${1#*=}") ;;
-        -h|--help) echo "用法  doctor.sh [--profile both|qwen|cosy|api]"; exit 0 ;;
+        -h|--help) echo "用法  doctor.sh [--profile both|qwen|cosy|breeze|api]"; exit 0 ;;
         *) fail "不支持的自检参数 $1，请查看 --help。" ;;
     esac
     shift

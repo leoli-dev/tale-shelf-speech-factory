@@ -8,7 +8,7 @@
 
 ## 提交并下载
 
-先安装 `cosy` 或 `both`，在一个终端启动 API。下面使用仓库提供的 CosyVoice 3 [配置文件](../examples/upload/config.json)、[原文](../examples/upload/section.txt)和安装脚本生成的公开样音。另开终端进入同一仓库根目录，选择对应平台的上传脚本。
+以下命令使用 `cosy` 或 `both` 安装的模型。使用 Breeze 时，请按 [Breeze 三文件示例](breeze.md#使用自己的参考音)填写 `"model": "breeze-tts-2"` 和对应的参考音逐字稿。先在一个终端启动 API。下面使用仓库提供的 CosyVoice 3 [配置文件](../examples/upload/config.json)、[原文](../examples/upload/section.txt)和安装脚本生成的公开样音。另开终端进入同一仓库根目录，选择对应平台的上传脚本。
 
 **Windows** 使用 `.\scripts\windows\start.ps1` 启动。[提交脚本](../scripts/windows/submit.ps1) 支持 PowerShell 5.1 和 7。
 
@@ -96,15 +96,15 @@ foreach ($part in $files.Keys) {
 ~~~
 
 - `revision_id` 用 1–128 个 ASCII 字母、数字、下划线、点或短横线。`text` 保留原始换行与空白。已移除每节 50,000 码点和 6,000 个区间的固定限制。遇到无标点的超长中文，服务会在可分割的词元间断开，不额外插入停顿。单条读法必须适合模型的一次输入。
-- `model` 只接受 `qwen3-tts` 或 `cosyvoice3`。`speed` 取 0.8–1.3，默认 1.0。非原速使用 FFmpeg 调整各段速度，人工静音在此后加入。`reference_text` 必须和参考音逐字一致，最多 2,000 个字符。
+- `model` 接受 `qwen3-tts`、`cosyvoice3` 或单独安装的 [`breeze-tts-2`](breeze.md)。`speed` 取 0.8–1.3，默认 1.0。非原速使用 FFmpeg 调整各段速度，人工静音在此后加入。`reference_text` 必须和参考音逐字一致，最多 2,000 个字符。
 - `max_failed_char_percent` 可选，填 0–100 的 JSON 数字，支持小数。默认 10，表示补录耗尽后，未通过片段占全节有效原文字数 **超过 10%** 才因质检失败。恰好 10% 仍交付。填 0 可要求全通过，填 100 可接收所有有完整可用音频的结果。省略时使用受理时的[服务端设置](setup.md)。同一任务重发需保持该字段的有无及数值一致。
 - `readings` 和 `breaks` 的条数由配置文件大小约束。位置按去掉起始 BOM 后的整节原文 Unicode 码点，零起点、左闭右开。JavaScript 里可以用 `Array.from(text)` 处理码点。不要先标准化文本或把 CRLF 改成 LF。读法要按位置递增，不能重叠、跨行或被停顿切开。
-- `spoken` 给出希望听到的内容，可为汉字、拉丁字母或数字；普通英文、缩写和数字不需要 `readings`，按原文交给模型。`phonetic` 的带声调方括号标签只用于 `spoken` 中的汉字音节，未替换的汉字应与 `spoken` 一致。CosyVoice 直接编码相应令牌，Qwen 使用带调拼音拼写。某些候选还会尝试同音同调字，质检仍对照原始目标读音。[reading.json](../examples/reading.json) 示范了 `6:05` 的显式展开；不展开时 `6:05` 也按原文交给模型。读法始终可选。
+- `spoken` 给出希望听到的内容，可为汉字、拉丁字母或数字；普通英文、缩写和数字不需要 `readings`，按原文交给模型。`phonetic` 的带声调方括号标签只用于 `spoken` 中的汉字音节，未替换的汉字应与 `spoken` 一致。CosyVoice 直接编码相应令牌，Qwen 使用带调拼音拼写。Breeze 合成自然朗读文本，用指定读音做质检，禁止在朗读文本与逐字稿中嵌入声音事件、说话人或指令标记。某些候选还会尝试同音同调字，质检仍对照原始目标读音。[reading.json](../examples/reading.json) 示范了 `6:05` 的显式展开；不展开时 `6:05` 也按原文交给模型。读法始终可选。
 - `breaks[].end_char` 在原文边界处强制断句，`pause_ms` 可取 0–3000。需要连读的词可放在同一条 `readings` 内。标签不直接写进原文。
 
 ### 中英混排、英文与数字
 
-普通英文单词、缩写和数字可以直接出现在原文中，无需 `readings`：服务把原文子串交给 CosyVoice 3 或 Qwen3-TTS，读法可选；需要固定读法时仍可用 `readings` 覆盖该区间，`spoken` 可为汉字、原文或其它可读文本。`第12章` 等章节数字仍按原约定展开为普通话数字。
+普通英文单词、缩写和数字可以直接出现在原文中，无需 `readings`：服务把原文子串交给所选模型，读法可选；需要固定读法时仍可用 `readings` 覆盖该区间，`spoken` 可为汉字、原文或其它可读文本。`第12章` 等章节数字仍按原约定展开为普通话数字。
 
 自动分词把连续的非汉字字母数字视为一个原子串，权重按字符数计算。串内保留以下相邻字符：
 
@@ -117,7 +117,7 @@ foreach ($part in $files.Keys) {
 
 - `breaks` 不能落在未切分的串内部或一条 `readings` 内部，否则返回 422 `break_inside_word`。
 - `readings` 的坐标仍可落在串内；服务会按 reading 起止把该串切成片段。`breaks` 可以落在这类 reading 边界上。
-- 单个未切分的串超过当前模型的单词上限时返回 422 `reading_too_long`（CosyVoice 3 为 88 字符，Qwen3-TTS 为 90 字符）。更长的串请用空白或标点分隔，或用 `readings` 给出较短读法。
+- 单个未切分的串超过当前模型的单词上限时返回 422 `reading_too_long`（CosyVoice 3 为 88 字符，Qwen3-TTS 和 Breeze TTS 2 为 90 字符）。更长的串请用空白或标点分隔，或用 `readings` 给出较短读法。
 - 原文坐标、`timeline.chunks` 和告警范围仍按原文 Unicode 码点计算；`total_chars` / `failed_chars` 仍按原文 `isalnum()` 计字（汉字、字母、数字各计 1；例如 `kid` 计 3 字）。
 
 首次提交返回 `202`、`Location` 和任务。相同 ID、相同配置、正文及完全相同的 WAV 在两种格式间重发均返回 `200`，同键改输入返回 `409`。断线先查原 ID。用户明确要求另一版时才生成新 ID。
@@ -131,6 +131,7 @@ foreach ($part in $files.Keys) {
 - `succeeded` 时 `resource_id` 与 `result` 有值。`result.duration_ms` 是整节时长。`result.parts` 提供 `audio`、`timeline`、`quality` 的字节数与 SHA-256。
 - 0.6 新任务的 `result.quality` 提供 `total_chars`、`failed_chars`、`failed_segments`、`failed_char_percent` 和 `max_failed_char_percent`。`approved` 只计严格通过的片段。成功时 `progress.percent` 为 100，且 `progress.approved + result.quality.failed_segments == progress.total`。若有警告，仍按成功流程下载、验证并入库。
 - `failed` 时没有资源。只有未通过字数占比超过阈值才返回 `error.code = quality_blocked`。`error.quality` 给出同一组统计，`error.issues` 列出未通过的原文范围和原因。`audio_unavailable` 表示有片段没有任何可用录音。若 `error.reuse_until_ms` 有值，允许在此 Unix 毫秒时间戳前以新 UUID 提交 `retry_of` 引用原失败任务。保持正文、版本、模型、语速、参考 WAV 和逐字稿相同，可调整读法、停顿、字数阈值或重新抽样。服务会校验并复用未改变的合格段。等新请求受理后再删除旧任务。
+- `breeze_context_too_long` 表示参考音编码、逐字稿与当前朗读段合计超出 Breeze 的上下文预算。换用更短且逐字对应的参考音和逐字稿，或拆开超长读法，再用新任务 ID 提交。工作进程不会截断输入或自动改用其他模型。
 - `storage_low`、`engine_error`、`engine_changed` 或 `processing_error` 需要检查运行环境、磁盘或引擎版本。不要无限重试或绕过质量拦截。`engine_error` / `processing_error` 的 `error` 可能附带脱敏的 `diagnostic` 对象：`cause`（如 `worker_exception`、`worker_exited`、`progress_timeout`、`worker_pipe` 或 `processing_error`）、`exception`（异常类名）、`frames`（最近若干代码帧的 `file` 文件名、`line` 行号和可选 `function` 函数名），以及进程异常退出时的 `exit_code`。其中不含正文、音频、异常消息、凭据或完整路径；同样的记录会追加到 `data/logs/failures.log`（单文件 1 MiB，保留 3 份轮转；首次自动重启记为 `engine_restart`，最终失败记为 `task_failed`）。
 
 ## GET /v1/resources/{resource_id}
@@ -140,6 +141,10 @@ foreach ($part in $files.Keys) {
 `quality.json` 的新策略为 `section-zh-v4`。`summary` 与任务的 `result.quality` 相同。`verdict` 为 `passed` 或 `passed_with_warnings`。后者的 `details[].warning` 给出原文区间、音频毫秒区间、有效字数、原因和所选候选的补录轮次。详情见[质检报告示例](quality.md)。播放器仍使用整节 MP3 和原有时间轴。
 
 `timeline.chunks` 完整覆盖原文。边界按整节 PCM 的累计采样数换算成毫秒，重叠区间无效。空白区间可为零时长。`quality.unaligned_unmarked` 记录没有人工注音且未完全对齐的朗读段。`details` 中的 `marks` 与 `aligned` 指向读音证据。音频质检在变速后的 PCM 上完成，整节 MP3 另有解码和时长复核。多批任务的 `quality.units` 按原文顺序记录各批的片段数、候选数、复用量和 `earlier_rounds`。此时顶层 `earlier_rounds` 为空。`chunks` 和 `details` 始终按整节计，时间轴不在批次边界归零。接收端请用 64 位整数存储字节数和样本数，按流下载音频。
+
+### 客户端启用 Breeze TTS 2
+
+[OpenAPI](../openapi.json) 中的 `Configuration.model`、`Section.model` 和 `QualityReport.model` 均接受 `breeze-tts-2`。严格枚举模型的客户端需要同时更新提交和接收逻辑。安装和试读脚本的短名 `breeze` 不能直接填入请求。四个 REST 操作及三份成品格式保持不变。只有启用了该模型的客户端才需要扩展模型选择界面。
 
 ### 从 0.6.0 升级到本次中英混排修复
 
@@ -168,5 +173,5 @@ foreach ($part in $files.Keys) {
 | 413 | `body_too_large` 表示整包过大。`text_too_large`、`config_too_large`、`reference_too_large`、`spec_too_large` 及 `part_headers_too_large` 指向对应部分 |
 | 422 | 检查 `invalid_parts`（表单布局）、`invalid_utf8`（编码）、`invalid_section_or_reference`（正文、配置、注音、断句或参考音）及 `invalid_request`（请求参数） |
 | 429 | 队列最多容纳 64 个运行中及等待中的任务，稍后以同一键查询和重试 |
-| 503 | 选定模型未安装，或文件当前不可取。运行相应配置的检查 |
+| 503 | `model_not_installed` 表示所选模型未就绪，运行对应安装配置的检查。文件当前不可取也可能返回 503 |
 | 507 | 工作盘可用空间不足。确认备份后回收服务端副本 |

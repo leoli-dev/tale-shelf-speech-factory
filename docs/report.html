@@ -36,6 +36,8 @@ button{font:inherit;font-weight:600;font-size:14px;cursor:pointer;background:tra
 button[aria-pressed=true]{background:var(--ink);color:white}
 .metric{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:25px;align-items:center;padding:22px 0;color:var(--jade)}
 .metric+.metric{border-top:1px solid var(--line);color:var(--rust)}
+.metric.breeze{color:#3d5d96;border-top:1px dashed #9aacc7}
+.source{font-size:13px;font-weight:500;margin:0 0 8px;color:var(--faint)}
 .row{margin-bottom:10px;align-items:baseline}
 .metric .row b{font-size:17px}
 .wait{font:700 24px/1 var(--serif);white-space:nowrap}
@@ -58,6 +60,8 @@ button[aria-pressed=true]{background:var(--ink);color:white}
 .gate .choose{margin-left:auto}
 #stresslist .line{flex-wrap:wrap;gap:.5rem}
 #stresslist .line strong{font-size:30px;color:var(--ink)}
+@media(min-width:901px){#stresslist{grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}}
+@media(min-width:721px) and (max-width:900px){#stresslist .block:last-child{grid-column:1/-1}}
 .outcome{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 10px;padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:10px}
 .outcome b{font-size:17px;color:var(--jade)}
 .outcome b.blocked{color:var(--rust)}
@@ -108,7 +112,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 38px;flex-wrap:wrap}
 <section class="hero">
 <div class="kicker">语音工厂 · 公开样例实测</div>
 <h1>一节书要等多久？</h1>
-<p class="lead">模型预热后，把《渡口》合成为约 7 分钟的普通话有声书，Qwen3-TTS 用了 43 秒，CosyVoice 3 用了 116 秒。两次计时都包含转写、指定读音检查、补录和完整 MP3 编码。</p>
+<p class="lead">同一篇《渡口》，Qwen3-TTS 和 CosyVoice 3 用公开样音生成了约 7 分钟的朗读。Breeze TTS 2 用另一段合成参考音生成了约 9 分钟。下方可切换试读稿，查看等待时间、成品时长和质检结果。</p>
 </section>
 <section class="chart" id="speed" aria-label="切换三篇试读稿，比较生成时间">
 <div class="switch">
@@ -120,17 +124,17 @@ footer{border-top:1px solid var(--line);padding:22px 0 38px;flex-wrap:wrap}
 </div>
 </div>
 <div id="comparison" aria-live="polite"></div>
-<noscript>启用本地 JavaScript 可切换样例。所有数字也可在同目录 benchmarks.md 查看。</noscript>
+<noscript>启用本地 JavaScript 可切换样例。也可以打开同目录的 benchmarks.md 和 breeze.md 查看实测记录。</noscript>
 <p class="hint" id="scale"></p>
 </section>
 <section class="part">
 <div class="kicker">01 / 计时口径</div>
 <h2>等待时间算到资源可下载为止</h2>
-<p>每次 HTTP 请求提交一节。计时包含文本规划、语音生成、检查与补录、停顿、合并、编码、完整解码校验和写盘。下载、入库和备份另计。参考音来自上游公开样例，语速 1.0。上图使用 0.4 版模型预热后的单次结果。难句测试比较 0.4 版与 0.6 版的交付结果。换模型或换音色会重新加载。</p>
+<p>每次提交一节。计时包含文本规划、生成、转写、判音、补录、停顿、编码、完整解码校验和写盘。下载、入库和备份另计。图中均为预热后以 1.0 倍语速朗读的单次结果。Qwen 和 Cosy 使用 0.4 版的公开样音记录。Breeze 使用 RTX 5070 和 6.16 秒合成参考音，计时还包含一次幂等重发。测量条件不同，请结合音频时长解读。</p>
 <br>
 <div class="cols">
-<div class="block"><h3>首次请求</h3><p>51 字符的启动稿包含模型载入与图构建。Qwen3-TTS 耗时 43.339 秒，CosyVoice 3 耗时 47.136 秒。短句冷启动和长文稳态表现差别很大。</p></div>
-<div class="block"><h3>六份同稿录音对照</h3><p>两套引擎各合成三篇。逐一与迁移前的录音比较，解码后的 24 kHz 单声道 PCM 摘要及每个时间区间均一致。这些结果仅适用于本次测试。硬件和系统负载会影响耗时。</p></div>
+<div class="block"><h3>首次请求</h3><p>51 字符的启动稿包含模型载入与图构建。Qwen3-TTS 耗时 43.339 秒，CosyVoice 3 耗时 47.136 秒，Breeze TTS 2 的独立测试耗时 31.436 秒。切换模型或参考音会重新加载。</p></div>
+<div class="block"><h3>九份同稿录音对照</h3><p>每款引擎各合成三篇，逐一对照各自迁移或接入前的录音。九份解码后的 24 kHz 单声道 PCM 摘要及对应的时间轴区间均一致。硬件和系统负载会影响耗时。</p></div>
 </div>
 <p class="subtle">读图时也请看未完全对齐的段数。这些段落未指定人工读音，自动检查通过后仍值得抽听。时间轴以朗读段为单位。</p>
 </section>
@@ -150,7 +154,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 38px;flex-wrap:wrap}
 <section class="part" id="stress">
 <div class="kicker">03 / 难句质检 · 0.6</div>
 <h2>剩下几段没通过，还能听到整节吗？</h2>
-<p>这份难句稿含 9,927 个汉字和 78 处注音。469 行里有 96 种不同的句子。旧版在两轮补录后仍有未通过片段，两次都没有交付。新版选取每段最好的可用录音，按整节字数判断。下面可以用两次真实合成的数据模拟不同设置。</p>
+<p>这份难句稿含 9,927 个有效字和 78 处注音。469 行里有 96 种不同的句子。三款模型使用同一篇稿，Breeze 使用独立的合成参考音。下方用每次实际交付的警告覆盖字数模拟不同上限。</p>
 <div class="gate">
 <label for="threshold">未通过字数上限 <input id="threshold" type="number" min="0" max="100" step="0.01" inputmode="decimal" value="10" aria-describedby="limithelp">%</label>
 <div class="choose" role="group" aria-label="模拟上限">
@@ -176,9 +180,10 @@ footer{border-top:1px solid var(--line);padding:22px 0 38px;flex-wrap:wrap}
 <p>Linux x86-64 · Bash</p>
 <pre>./scripts/linux/setup.sh
 ./scripts/linux/doctor.sh
-./scripts/linux/start.sh</pre></div></li>
+./scripts/linux/start.sh</pre>
+<p>默认安装 Qwen 和 Cosy。单独安装并自检 <a href="https://github.com/leoli-dev/tale-shelf-speech-factory/blob/main/docs/breeze.md">Breeze TTS 2</a> 时，给前两条命令加 <code>-Profile breeze</code>（Windows）或 <code>--profile breeze</code>（Linux）。先确认模型和参考音许可。</p></div></li>
 <li><div><b>用另一个终端试读</b>
-<p>任选对应平台的试读命令。接收端校验完整语音、时间轴和质检报告，再保存到 <code>outputs</code>。</p>
+<p>任选对应平台的试读命令。试读 Breeze 时把 <code>qwen</code> 换成 <code>breeze</code>，接口使用 <code>breeze-tts-2</code>。接收端校验完整语音、时间轴和质检报告，再保存到 <code>outputs</code>。</p>
 <pre>.\scripts\windows\demo.ps1 -Model qwen -Example reading</pre>
 <pre>./scripts/linux/demo.sh --model qwen --example reading</pre></div></li>
 <li><div><b>让 TaleShelf 领取成品</b>
@@ -190,11 +195,11 @@ footer{border-top:1px solid var(--line);padding:22px 0 38px;flex-wrap:wrap}
 <span><a href="../LICENSE">MITNC-1.0</a> · 自研代码 · 2026</span>
 <nav aria-label="资料"><a href="https://github.com/leoli-dev/tale-shelf-speech-factory/blob/main/docs/layout.md">项目结构</a><a href="https://github.com/leoli-dev/tale-shelf-speech-factory">仓库</a><a href="https://github.com/leoli-dev/tale-shelf-speech-factory/blob/main/docs/benchmarks.md">数据与复现</a><a href="https://github.com/leoli-dev/tale-shelf-speech-factory/blob/main/THIRD_PARTY.md">第三方条款</a></nav>
 </footer>
-<script type="application/json" id="facts">{"titles":{"ferry":"渡口 · 1,998 字符","letter":"信箱 · 754 字符","reading":"多音字 · 41 字符"},"samples":[{"case":"reading","model":"qwen3-tts","duration_ms":10520,"elapsed_seconds":3.309,"approved":3,"attempts":3,"unaligned_unmarked":0},{"case":"letter","model":"qwen3-tts","duration_ms":174980,"elapsed_seconds":14.954,"approved":44,"attempts":44,"unaligned_unmarked":16},{"case":"ferry","model":"qwen3-tts","duration_ms":444600,"elapsed_seconds":43.025,"approved":58,"attempts":67,"unaligned_unmarked":25},{"case":"letter","model":"cosyvoice3","duration_ms":167380,"elapsed_seconds":38.735,"approved":44,"attempts":47,"unaligned_unmarked":18},{"case":"reading","model":"cosyvoice3","duration_ms":9700,"elapsed_seconds":13.176,"approved":4,"attempts":14,"unaligned_unmarked":0},{"case":"ferry","model":"cosyvoice3","duration_ms":438160,"elapsed_seconds":116.135,"approved":57,"attempts":87,"unaligned_unmarked":34}],"stress":[{"model":"qwen3-tts","elapsed_seconds":273.142,"status":"failed","duration_ms":null,"rounds":[{"total":488,"approved":467,"reused":0,"new_takes":669},{"total":508,"approved":492,"reused":467,"new_takes":121},{"total":508,"approved":493,"reused":492,"new_takes":80}],"total_takes":870,"blocked":15,"reasons":{"tone_mismatch":3,"tone_unaligned":2,"transcript":10},"distinct_rejected_phrases":4},{"model":"cosyvoice3","elapsed_seconds":720.5,"status":"failed","duration_ms":null,"rounds":[{"total":469,"approved":452,"reused":0,"new_takes":680},{"total":480,"approved":467,"reused":452,"new_takes":85},{"total":480,"approved":469,"reused":467,"new_takes":59}],"total_takes":824,"blocked":11,"reasons":{"tone_mismatch":4,"tone_unaligned":2,"transcript":5},"distinct_rejected_phrases":4}],"thresholds":[{"model":"qwen3-tts","elapsed_seconds":412.161,"status":"succeeded","duration_ms":2738900,"rounds":[{"total":488,"approved":467,"reused":0,"new_takes":669},{"total":508,"approved":492,"reused":467,"new_takes":121},{"total":508,"approved":493,"reused":492,"new_takes":80}],"total_takes":870,"blocked":0,"warning_segments":15,"quality":{"failed_char_percent":1.3599274705349047,"failed_chars":135,"failed_segments":15,"max_failed_char_percent":10.0,"total_chars":9927},"reasons":{"tone_unaligned":5,"transcript":10},"distinct_rejected_phrases":4},{"model":"cosyvoice3","elapsed_seconds":773.915,"status":"succeeded","duration_ms":2645925,"rounds":[{"total":469,"approved":452,"reused":0,"new_takes":680},{"total":480,"approved":467,"reused":452,"new_takes":85},{"total":480,"approved":469,"reused":467,"new_takes":59}],"total_takes":824,"blocked":0,"warning_segments":11,"quality":{"failed_char_percent":0.9066183136899365,"failed_chars":90,"failed_segments":11,"max_failed_char_percent":10.0,"total_chars":9927},"reasons":{"tone_unaligned":5,"transcript":6},"distinct_rejected_phrases":4}]}</script>
+<script type="application/json" id="facts">{"titles":{"ferry":"渡口 · 1,998 字符","letter":"信箱 · 754 字符","reading":"多音字 · 41 字符"},"samples":[{"case":"reading","model":"qwen3-tts","duration_ms":10520,"elapsed_seconds":3.309,"approved":3,"attempts":3,"unaligned_unmarked":0},{"case":"letter","model":"qwen3-tts","duration_ms":174980,"elapsed_seconds":14.954,"approved":44,"attempts":44,"unaligned_unmarked":16},{"case":"ferry","model":"qwen3-tts","duration_ms":444600,"elapsed_seconds":43.025,"approved":58,"attempts":67,"unaligned_unmarked":25},{"case":"letter","model":"cosyvoice3","duration_ms":167380,"elapsed_seconds":38.735,"approved":44,"attempts":47,"unaligned_unmarked":18},{"case":"reading","model":"cosyvoice3","duration_ms":9700,"elapsed_seconds":13.176,"approved":4,"attempts":14,"unaligned_unmarked":0},{"case":"ferry","model":"cosyvoice3","duration_ms":438160,"elapsed_seconds":116.135,"approved":57,"attempts":87,"unaligned_unmarked":34},{"case":"reading","model":"breeze-tts-2","duration_ms":10680,"elapsed_seconds":5.606,"approved":3,"attempts":4,"unaligned_unmarked":0},{"case":"letter","model":"breeze-tts-2","duration_ms":192340,"elapsed_seconds":28.654,"approved":44,"attempts":72,"unaligned_unmarked":16},{"case":"ferry","model":"breeze-tts-2","duration_ms":552040,"elapsed_seconds":61.055,"approved":58,"attempts":98,"unaligned_unmarked":35}],"stress":[{"model":"qwen3-tts","elapsed_seconds":273.142,"status":"failed","duration_ms":null,"rounds":[{"total":488,"approved":467,"reused":0,"new_takes":669},{"total":508,"approved":492,"reused":467,"new_takes":121},{"total":508,"approved":493,"reused":492,"new_takes":80}],"total_takes":870,"blocked":15,"reasons":{"tone_mismatch":3,"tone_unaligned":2,"transcript":10},"distinct_rejected_phrases":4},{"model":"cosyvoice3","elapsed_seconds":720.5,"status":"failed","duration_ms":null,"rounds":[{"total":469,"approved":452,"reused":0,"new_takes":680},{"total":480,"approved":467,"reused":452,"new_takes":85},{"total":480,"approved":469,"reused":467,"new_takes":59}],"total_takes":824,"blocked":11,"reasons":{"tone_mismatch":4,"tone_unaligned":2,"transcript":5},"distinct_rejected_phrases":4}],"thresholds":[{"model":"qwen3-tts","elapsed_seconds":412.161,"status":"succeeded","duration_ms":2738900,"total_takes":870,"blocked":0,"warning_segments":15,"quality":{"failed_char_percent":1.3599274705349047,"failed_chars":135,"failed_segments":15,"max_failed_char_percent":10.0,"total_chars":9927},"reasons":{"tone_unaligned":5,"transcript":10},"distinct_rejected_phrases":4,"approved":493,"total":508},{"model":"cosyvoice3","elapsed_seconds":773.915,"status":"succeeded","duration_ms":2645925,"total_takes":824,"blocked":0,"warning_segments":11,"quality":{"failed_char_percent":0.9066183136899365,"failed_chars":90,"failed_segments":11,"max_failed_char_percent":10.0,"total_chars":9927},"reasons":{"tone_unaligned":5,"transcript":6},"distinct_rejected_phrases":4,"approved":469,"total":480},{"model":"breeze-tts-2","elapsed_seconds":440.671,"status":"succeeded","duration_ms":3220035,"total_takes":1185,"blocked":0,"warning_segments":11,"quality":{"failed_char_percent":1.0778684396091467,"failed_chars":107,"failed_segments":11,"max_failed_char_percent":10.0,"total_chars":9927},"reasons":{"active_edge":5,"tone_mismatch":1,"tone_unaligned":5},"distinct_rejected_phrases":4,"approved":505,"total":516}]}</script>
 <script>
 "use strict";
 const {samples,stress,titles,thresholds}=JSON.parse(document.getElementById("facts").textContent);
-const names={"qwen3-tts":"Qwen3-TTS","cosyvoice3":"CosyVoice 3"};
+const names={"qwen3-tts":"Qwen3-TTS","cosyvoice3":"CosyVoice 3","breeze-tts-2":"Breeze TTS 2"};
 const tag=(type,cls,txt)=>{
  const node=document.createElement(type);
  if(cls)node.className=cls;
@@ -211,6 +216,10 @@ function show(key){
  for(const r of rows){
    const sec=r.duration_ms/1000,wall=r.elapsed_seconds;
    const item=tag("div","metric"),left=tag("div"),line=tag("div","row");
+   if(r.model==="breeze-tts-2"){
+     item.classList.add("breeze");
+     left.append(tag("p","source","独立测试 · 6.16 秒合成参考音 · RTX 5070"));
+   }
    line.append(tag("b",null,names[r.model]),tag("span","wait",wall.toFixed(3)+" 秒"));
    const track=tag("div","track"),fill=tag("div","fill");
    fill.style.width=(wall/cap*100)+"%";
@@ -236,7 +245,7 @@ function simulate(){
  const basis=Math.round(threshold.valueAsNumber*100);
  for(const r of thresholds){
    const old=stress.find(o=>o.model===r.model);
-   const q=r.quality,last=r.rounds[r.rounds.length-1];
+   const q=r.quality;
    const blocked=10000*q.failed_chars>basis*q.total_chars;
    const card=tag("div","block"),line=tag("div","line"),result=tag("div","outcome");
    line.append(tag("h3",null,names[r.model]),tag("strong",null,q.failed_char_percent.toFixed(2)+"%"));
@@ -244,8 +253,9 @@ function simulate(){
    result.append(tag("b",blocked?"blocked":null,status),tag("span",null,q.failed_chars.toLocaleString("zh-CN")+" / "+q.total_chars.toLocaleString("zh-CN")+" 字未通过"));
    const whole=Math.round(r.duration_ms/1000),mins=Math.floor(whole/60),secs=whole%60;
    const facts="实际成品 "+mins+" 分 "+secs+" 秒，生成耗时 "+r.elapsed_seconds.toFixed(1)+"\u00a0秒。";
-   const pass="严格通过 "+last.approved+" / "+last.total+" 段，"+r.warning_segments+" 段附有警告。";
-   card.append(line,result,tag("p",null,pass),tag("p",null,facts),tag("p","micro","旧版未通过 "+old.blocked+" 段，未交付。新版共生成 "+r.total_takes+" 个候选。"));
+   const pass="严格通过 "+r.approved+" / "+r.total+" 段，"+r.warning_segments+" 段附有警告。";
+   const context=old?"旧版未通过 "+old.blocked+" 段，未交付。":"合成参考音，分两批修复。";
+   card.append(line,result,tag("p",null,pass),tag("p",null,facts),tag("p","micro",context+"本次共评估 "+r.total_takes+" 个候选。"));
    root.append(card);
  }
 }

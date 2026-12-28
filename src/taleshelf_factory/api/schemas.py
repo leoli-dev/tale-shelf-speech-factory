@@ -3,6 +3,7 @@
 from decimal import Decimal
 from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+from taleshelf_factory.speedlab.profiles import Model
 
 Hash = Annotated[str, Field(pattern="^[0-9a-f]{64}$")]
 Count = Annotated[int, Field(ge=0)]
@@ -198,7 +199,7 @@ class QualityReport(Link):
     verdict: Literal["passed", "passed_with_warnings"]
     policy: Literal["section-zh-v1", "section-zh-v2", "section-zh-v3", "section-zh-v4"]
     summary: QualitySummary | None = None
-    model: Literal["cosyvoice3", "qwen3-tts"]
+    model: Model
     speed: float = Field(ge=0.8, le=1.3)
     asr: Literal["SenseVoice"]
     phones: Literal["HanziFlow"]

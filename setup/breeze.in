@@ -1,0 +1,3 @@
+-r common/breeze.in
+torch @ https://download.pytorch.org/whl/cu128/torch-2.9.1%2Bcu128-cp311-cp311-win_amd64.whl#sha256=633005a3700e81b5be0df2a7d3c1d48aced23ed927653797a3bd2b144a3aeeb6
+torchaudio @ https://download.pytorch.org/whl/cu128/torchaudio-2.9.1%2Bcu128-cp311-cp311-win_amd64.whl#sha256=c91eea923573e7b02611a324232e4adb7aad5f828aa875b1f48241c228980899

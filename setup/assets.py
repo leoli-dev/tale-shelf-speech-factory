@@ -15,13 +15,18 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = json.loads((ROOT / "setup/assets.lock.json").read_bytes())
+BREEZE = json.loads((ROOT / "setup/breeze.assets.lock.json").read_bytes())
 CACHE = ROOT / ".runtime/cache"
 MODELS = ROOT / "models"
 SOURCES = ROOT / "third_party"
 
 
 def selected(profile):
-    return ("qwen", "cosy") if profile == "both" else (profile,)
+    if profile == "both":
+        return ("qwen", "cosy")
+    if profile not in ("qwen", "cosy", "breeze"):
+        raise ValueError("Unknown synthesis profile")
+    return (profile,)
 
 
 def sha256(path):
@@ -138,6 +143,20 @@ def tree_digest(root):
     return hashlib.sha256(json.dumps(tree, sort_keys=True).encode()).hexdigest()
 
 
+def source_member(name, parts):
+    if name == "breeze":
+        return (
+            parts == ("LICENSE",)
+            or (parts[0] == "models" and parts[-1].endswith(".py"))
+            or (
+                len(parts) == 2
+                and parts[0] == "breeze_infer"
+                and parts[1] in ("__init__.py", "runtime.py", "templates.py", "audio.py")
+            )
+        )
+    return parts[0] == name or parts in (("LICENSE",), ("asset", "zero_shot_prompt.wav"))
+
+
 def source(name, spec, offline):
     target = SOURCES / name
     if target.is_dir() and tree_digest(target) == spec["tree_sha256"]:
@@ -160,7 +179,7 @@ def source(name, spec, offline):
                 part in ("", ".", "..") or ":" in part or "\\" in part for part in parts
             ):
                 raise ValueError("Unsafe source archive path")
-            if parts[0] != name and parts not in (("LICENSE",), ("asset", "zero_shot_prompt.wav")):
+            if not source_member(name, parts):
                 continue
             dest = tmp.joinpath(*parts)
             dest.parent.mkdir(exist_ok=True, parents=True)
@@ -178,8 +197,10 @@ def install(profile, offline=False):
     if "cosy" in engines:
         for name, spec in LOCK["sources"].items():
             source(name, spec, offline)
+    if "breeze" in engines:
+        source("breeze", BREEZE["sources"]["breeze"], offline)
     for name in ("asr", "tones", *engines):
-        spec = LOCK["models"][name]
+        spec = (BREEZE if name == "breeze" else LOCK)["models"][name]
         for file, (size, digest) in spec["files"].items():
             url = f"https://huggingface.co/{spec['repo']}/resolve/{spec['revision']}/{file}"
             fetch(url, MODELS / name / file, size, digest, offline=offline)
@@ -188,7 +209,7 @@ def install(profile, offline=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--profile", choices=("qwen", "cosy", "both"), default="both")
+    parser.add_argument("--profile", choices=("qwen", "cosy", "breeze", "both"), default="both")
     parser.add_argument("--offline", action="store_true")
     opts = parser.parse_args()
     install(opts.profile, opts.offline)

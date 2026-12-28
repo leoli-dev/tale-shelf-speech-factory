@@ -10,6 +10,7 @@ import uuid
 from live import ROOT, TimedProcess, demo, local, poll, submit_files
 from taleshelf_factory.audio.assembly import decode_count
 from taleshelf_factory.client.receiver import fetch
+from taleshelf_factory.speedlab.profiles import ENGINES
 
 
 def repeat(model, copies):
@@ -84,7 +85,7 @@ def run(out, model, copies, retry):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--model", choices=("qwen3-tts", "cosyvoice3"), default="qwen3-tts")
+    parser.add_argument("--model", choices=tuple(ENGINES), default="qwen3-tts")
     parser.add_argument("--copies", type=int, default=67)
     parser.add_argument("--retry", action="store_true", help="允许追加一次任务，复用此前已通过的范围")
     args = parser.parse_args()
